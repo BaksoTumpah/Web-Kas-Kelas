@@ -798,7 +798,7 @@ body.is-wali .tugas-sec, body.is-wali #tunggakanCard, body.is-wali #tugasHomeCar
     <button class="btn primary gate-btn" onclick="doLogin()">Login</button>
     </div><div id="loginOffOverlay" onclick="loginOffWarn()" style="display:none;position:absolute;inset:0;z-index:5;cursor:not-allowed;"></div></div>
     <p class="gate-footer">Nama/absen/NISN/NIS harus sudah terdaftar oleh admin dan cocok dengan token yang dipakai.</p>
-    <div class="wm">Website by fadilahh</div>
+    <div class="wm">Website by felischaus</div>
   </div>
 </div>
 
@@ -1115,7 +1115,7 @@ body.is-wali .tugas-sec, body.is-wali #tunggakanCard, body.is-wali #tugasHomeCar
 
 <div class="sitefooter" id="siteFooter">
   <div class="vis" id="visitorText"></div>
-  <div class="wm">Website by fadilahh</div>
+  <div class="wm">Website by felischaus</div>
 </div>
 </div>
 
@@ -3329,13 +3329,14 @@ async function submitChange(kind, data, summary){
   try{
     await fbDb.collection('kas').doc(session.roomId).collection('changes').add({
       src:'web', kind:kind, data:data, summary:summary, status:'pending',
-      by:'Admin website (absen '+(session.absen||'?')+')', createdAt:Date.now()
+      by:'admin '+(((kasState.students||[])[(session.absen||0)-1]||{}).short||('absen '+(session.absen||'?'))), createdAt:Date.now(),
+      actor:{name:String(String(session.absen)==='W'?'Guru wali':(((kasState.students||[])[(session.absen||0)-1]||{}).short||('absen '+(session.absen||'?')))).slice(0,60), absen:String(session.absen||''), role:'Admin'}
     });
     try{ tgNotify('change', {what:summary, roomId:session.roomId, role:'Admin', platform:'Website'}); }catch(e){}
     return true;
   }catch(e){ alertBox('Gagal mengirim perubahan: '+e.message); return false; }
 }
-const CHG_SENT_MSG='Perubahan dikirim. Belum tertulis di data — menunggu konfirmasi admin di aplikasi (menu Riwayat Perubahan).';
+const CHG_SENT_MSG='Perubahan dikirim dan tercatat di riwayat. Otomatis masuk ke data begitu aplikasi admin online (tanpa konfirmasi manual).';
 function stuShort(ab){ if(String(ab)==='W') return 'Guru wali'; let s=(kasState.students||[])[ab-1]; return s?esc(s.short):('absen '+ab); }
 let webDirty=false;
 function pushWeb(){
@@ -4489,28 +4490,32 @@ function populateKasMonthSelect(){
 function incomeChecklistForKasDate(mk, day){
   let m=kasState.months[mk]; if(!m) return 0;
   let c=0;
-  (kasState.students||[]).forEach((s,i)=>{ let ck=m.checks[String(i)] && m.checks[String(i)][day]; if(ck && ck.on) c++; });
+  (kasState.students||[]).forEach((s,i)=>{ let ck=m.checks[String(i)] && m.checks[String(i)][day]; if(ck===true || (ck && ck.on===true)) c++; });   // sama dengan isChecked di aplikasi
   return c*rateOf(m,day);
 }
+/* Rumus total HARUS sama persis dengan aplikasi (incomeForMonth/expenseForMonth/totalKas): ikut saldo awal, bayar tunggakan lama, dan kas kegiatan. */
+function kasOaPaid(fn){ let t=0; Object.keys(kasState.oldBoxes||{}).forEach(si=>{ ((kasState.oldBoxes||{})[si]||[]).forEach(b=>{ if(b.paid && !b.paid.pre && fn(String(b.paid.at||''))) t+=Number(b.amount)||0; }); }); return t; }
+function kasOaMonths(){ let o={}; Object.keys(kasState.oldBoxes||{}).forEach(si=>{ ((kasState.oldBoxes||{})[si]||[]).forEach(b=>{ if(b.paid&&!b.paid.pre&&b.paid.at) o[String(b.paid.at).slice(0,7)]=1; }); }); return Object.keys(o); }
+function kasKgEntries(t){ let o=[]; (Array.isArray(kasState.kegiatan)?kasState.kegiatan:[]).forEach(k=>{ (k.entries||[]).forEach(e=>{ if(e.type===t && e.date) o.push(Object.assign({kname:k.name},e)); }); }); return o; }
+function kasKgMonths(){ let o={}; (Array.isArray(kasState.kegiatan)?kasState.kegiatan:[]).forEach(k=>{ (k.entries||[]).forEach(e=>{ if(e.date) o[String(e.date).slice(0,7)]=1; }); }); return Object.keys(o); }
+function kasKgSum(t,mk){ return kasKgEntries(t).filter(e=>String(e.date).slice(0,7)===mk).reduce((a,e)=>a+(Number(e.amount)||0),0); }
 function incomeForKasMonth(mk){
-  let m=kasState.months[mk]; if(!m) return 0;
-  let total=0; (m.dates||[]).forEach(d=>total+=incomeChecklistForKasDate(mk,d));
-  total += (kasState.manualIncome[mk]||[]).reduce((a,e)=>a+(Number(e.amount)||0),0);
+  let m=(kasState.months||{})[mk]; let total=0;
+  if(m) (m.dates||[]).forEach(d=>total+=incomeChecklistForKasDate(mk,d));
+  total += ((kasState.manualIncome||{})[mk]||[]).reduce((a,e)=>a+(Number(e.amount)||0),0);
+  total += kasOaPaid(d=>d.slice(0,7)===mk);
+  total += kasKgSum('in',mk);
   return total;
 }
-function expenseForKasMonth(mk){ return (kasState.expenses[mk]||[]).reduce((a,e)=>a+(Number(e.amount)||0),0); }
+function expenseForKasMonth(mk){ return ((kasState.expenses||{})[mk]||[]).reduce((a,e)=>a+(Number(e.amount)||0),0) + kasKgSum('out',mk); }
+function kasAllMonths(){ return new Set([...Object.keys(kasState.months||{}), ...Object.keys(kasState.manualIncome||{}), ...Object.keys(kasState.expenses||{}), ...kasOaMonths(), ...kasKgMonths()]); }
 function totalKasAll(){
   let inc=0, exp=0;
-  let allMk=new Set([...Object.keys(kasState.months||{}), ...Object.keys(kasState.manualIncome||{}), ...Object.keys(kasState.expenses||{})]);
-  allMk.forEach(mk=>{ inc+=incomeForKasMonth(mk); exp+=expenseForKasMonth(mk); });
-  return inc-exp;
+  kasAllMonths().forEach(mk=>{ inc+=incomeForKasMonth(mk); exp+=expenseForKasMonth(mk); });
+  return inc-exp+(Number(kasState.openingBalance)||0);
 }
-function totalIncomeAll(){
-  let allMk=new Set([...Object.keys(kasState.months||{}), ...Object.keys(kasState.manualIncome||{})]);
-  let total=0; allMk.forEach(mk=>total+=incomeForKasMonth(mk));
-  return total;
-}
-function totalExpenseAll(){ return Object.keys(kasState.expenses||{}).reduce((a,mk)=>a+expenseForKasMonth(mk),0); }
+function totalIncomeAll(){ let total=0; kasAllMonths().forEach(mk=>total+=incomeForKasMonth(mk)); return total; }
+function totalExpenseAll(){ let total=0; kasAllMonths().forEach(mk=>total+=expenseForKasMonth(mk)); return total; }
 function renderKasTable(){
   populateKasMonthSelect();
   let mk=document.getElementById('kasMonthSel').value;
@@ -4610,7 +4615,10 @@ function proofA(e){ return (e && /^https:\/\/(drive|docs)\.google\.com\//.test(e
 function renderKasDetail(mk){
   let el=document.getElementById('dkDetail'); if(!el) return;
   if(!mk){ el.innerHTML='<p class="small">Belum ada data.</p>'; return; }
-  let inc=(kasState.manualIncome[mk]||[]), exp=(kasState.expenses[mk]||[]);
+  let oaRows=[]; Object.keys(kasState.oldBoxes||{}).forEach(si=>{ ((kasState.oldBoxes||{})[si]||[]).forEach(b=>{ if(b.paid && !b.paid.pre && String(b.paid.at||'').slice(0,7)===mk){ const sn=((kasState.students||[])[+si]||{}).short||('Absen '+(+si+1)); oaRows.push({date:b.paid.at,name:'Bayar tunggakan lama '+sn,amount:b.amount}); } }); });
+  let kgIn=kasKgEntries('in').filter(e=>String(e.date).slice(0,7)===mk).map(e=>({date:e.date,name:'Kas kegiatan '+(e.kname||'')+': '+(e.name||e.nm||''),amount:e.amount}));
+  let kgOut=kasKgEntries('out').filter(e=>String(e.date).slice(0,7)===mk).map(e=>({date:e.date,desc:'Kas kegiatan '+(e.kname||'')+': '+(e.name||e.desc||''),amount:e.amount}));
+  let inc=(kasState.manualIncome[mk]||[]).concat(oaRows,kgIn), exp=(kasState.expenses[mk]||[]).concat(kgOut);
   let row=(e,t)=>`<div class="listrow" style="display:flex;justify-content:space-between;gap:8px;"><span>${esc(e.date)} — ${esc(t)}${e.cat?' <small style="opacity:.7">['+esc(e.cat)+']</small>':''}${proofA(e)}</span><b>${fmtRp(e.amount)}</b></div>`;
   el.innerHTML=(kasClosed(mk)?'<div class="card small">Buku bulan ini sudah ditutup oleh admin.</div>':'')+'<div class="card"><b>Pemasukan manual</b>'+(inc.length?inc.map(e=>row(e,e.name||'')).join(''):'<div class="small">(belum ada)</div>')+'</div>'
     +'<div class="card"><b>Pengeluaran</b>'+(exp.length?exp.map(e=>row(e,e.desc||'')).join(''):'<div class="small">(belum ada)</div>')+'</div>';

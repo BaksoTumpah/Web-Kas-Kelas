@@ -154,7 +154,15 @@ service cloud.firestore {
       match /changes/{cid} {
         allow read, write: if isDev();
         allow get, list: if notBlocked() && isMemberOf(roomId);
-        allow create, update, delete: if notBlocked() && maintenanceOff() && isEditorOf(roomId);
+        allow create, update: if notBlocked() && maintenanceOff() && isEditorOf(roomId);
+        // Riwayat TIDAK bisa dihapus oleh siapa pun (kecuali developer).
+      }
+
+      // DETAIL RIWAYAT (nama pelaku, NISN lengkap, jejak edit): hanya Editor yang membaca/menulis. Tidak pernah dihapus.
+      match /audit/{aid} {
+        allow read, write: if isDev();
+        allow get, list: if notBlocked() && isEditorOf(roomId);
+        allow create, update: if notBlocked() && maintenanceOff() && (isEditorOf(roomId) || isWorker());
       }
     }
 
