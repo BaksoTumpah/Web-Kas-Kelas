@@ -1198,9 +1198,17 @@ body.is-wali .tugas-sec, body.is-wali #tunggakanCard, body.is-wali #tugasHomeCar
   <div class="mrow"><button class="btn" onclick="closeModal('laprofillist')">Tutup</button></div>
 </div></div>
 
+<div class="modal-bg" id="modal-adminlog"><div class="modal" style="max-width:460px;">
+  <h2 class="h">Log Perubahan Admin</h2>
+  <p class="small" style="margin-bottom:8px;">Semua aktivitas admin dan staff (keuangan di aplikasi dan website, pengumuman, jadwal, tugas, kontak, galeri, dll.), lengkap dengan siapa dan kapan. Log tidak bisa dihapus. Tombol <b>Tolak</b> membatalkan pemasukan/pengeluaran (hanya admin); data otomatis dihapus dari kas begitu aplikasi admin online, catatannya tetap ada.</p>
+  <div id="alList" style="max-height:60vh;overflow-y:auto;"></div>
+  <div class="mrow"><button class="btn" onclick="closeModal('adminlog')">Tutup</button></div>
+</div></div>
+
 <div class="modal-bg" id="modal-adminmenu"><div class="modal">
   <h2 class="h">Menu Admin</h2>
   <div class="mrow" style="flex-direction:column;">
+    <button class="btn" onclick="closeModal('adminmenu');openModal('adminlog')">Log Perubahan Admin</button>
     <button class="btn adm-only" onclick="closeModal('adminmenu');openView('kelolaanggotaview')">Kelola Anggota</button>
     <button class="btn" onclick="closeModal('adminmenu');openModal('editpengumuman')">Edit Pengumuman</button>
     <button class="btn" onclick="closeModal('adminmenu');openView('galeri')">Kelola Galeri</button>
@@ -3058,6 +3066,9 @@ function arrearsRows(){
   let rows=[];
   (kasState.students||[]).forEach((s,i)=>{
     let tot=calcTunggakanFor(String(i+1)).reduce((a,e)=>a+(Number(e.amount)||0),0);
+    // satu total per siswa: ditambah tunggakan lama dan iuran kas kegiatan yang belum dibayar (sama dengan aplikasi)
+    ((kasState.oldBoxes||{})[i]||[]).forEach(b=>{ if(!b.paid) tot+=Number(b.amount)||0; });
+    (Array.isArray(kasState.kegiatan)?kasState.kegiatan:[]).forEach(k=>{ if(!k.closed && k.iuran>0){ let paid=(k.entries||[]).filter(e=>e.type==='in'&&e.si===i).reduce((a,e)=>a+(Number(e.amount)||0),0); tot+=Math.max(0,k.iuran-paid); } });
     if(tot>0) rows.push({no:i+1, name:s.short||s.long||('Absen '+(i+1)), total:tot});
   });
   return rows;
@@ -3065,7 +3076,9 @@ function arrearsRows(){
 function renderArrearsModal(){
   let rows=arrearsRows(), sum=rows.reduce((a,r)=>a+r.total,0);
   let ta=document.getElementById('arrText'); ta.value=rows.map(r=>r.name+' '+arrFmt(r.total)).join('\n'); ta.rows=Math.min(14,Math.max(3,rows.length+1));
-  document.getElementById('arrSummary').textContent = rows.length ? (rows.length+' siswa menunggak · total '+fmtRp(sum)) : 'Tidak ada tunggakan — semua siswa lunas';
+  let gs={}, go=[]; (kasState.students||[]).forEach((s,i)=>{ calcTunggakanFor(String(i+1)).forEach(e=>{ let mk=String(e.date).slice(0,7); if(!(kasState.months||{})[mk]) return; let g=mGrpLabel(mk); if(gs[g]===undefined){ gs[g]=0; go.push(g); } gs[g]+=(Number(e.amount)||0); }); });
+  let el=document.getElementById('arrSummary');
+  el.innerHTML = rows.length ? (esc(rows.length+' siswa menunggak · total '+fmtRp(sum))+(go.length>1?'<br>'+go.sort().map(g=>'<span class="small">'+esc(g)+': '+esc(fmtRp(gs[g]))+'</span>').join('<br>'):'')) : 'Tidak ada tunggakan — semua siswa lunas';
 }
 async function copyArrears(){
   let ta=document.getElementById('arrText'), t=ta.value;
@@ -3220,7 +3233,7 @@ function doLogout(){
   try{ if(typeof cmtCleanup==='function') cmtCleanup(); }catch(e){}
   if(waliAnnUnsub){ try{ waliAnnUnsub(); }catch(e){} waliAnnUnsub=null; } waliAnnList=[]; bdayToday=[]; bdayOwn=false;
   session=null;
-  kasState=emptyKas(); webState=emptyWeb();
+  kasState=emptyKas(); webState=emptyWeb(); try{ if(alUnsub){ alUnsub(); alUnsub=null; } alList=[]; webLogBase={}; }catch(e){}
   try{ localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); }catch(e){}
   document.getElementById('appRoot').style.display='none';
   document.getElementById('loginGate').style.display='flex';
@@ -3319,6 +3332,7 @@ function subscribeWeb(roomId){
     } else {
       fbDb.collection('website').doc(roomId).set(Object.assign({}, webState)).catch(()=>{});
     }
+    try{ alBase(); }catch(e){}
     renderAll();
   }, err=>{ alertBox('Koneksi data website terputus: '+err.message); });
 }
@@ -3338,10 +3352,79 @@ async function submitChange(kind, data, summary){
 }
 const CHG_SENT_MSG='Perubahan dikirim dan tercatat di riwayat. Otomatis masuk ke data begitu aplikasi admin online (tanpa konfirmasi manual).';
 function stuShort(ab){ if(String(ab)==='W') return 'Guru wali'; let s=(kasState.students||[])[ab-1]; return s?esc(s.short):('absen '+ab); }
+/* ===== Log global admin + staff (kas/{room}/changes, tidak bisa dihapus) ===== */
+let alList=[], alUnsub=null, webLogBase={};
+const AL_KEYS={announcements:'pengumuman',personalAnnouncements:'pengumuman personal',contacts:'kontak',schedule:'jadwal',scheduleDel:'jadwal',tugas:'tugas',tugasDel:'tugas',tunggakanOverrides:'penyesuaian tunggakan',manualTunggakan:'tunggakan manual'};
+function alWho(){ let nm=(session.absen&&String(session.absen)!=='W')?(((kasState.students||[])[session.absen-1]||{}).short||('absen '+session.absen)):(isWali()?'guru wali':'absen '+(session.absen||'?')); return {label:(isAdmin()?'admin ':'staff ')+nm, name:nm, role:isAdmin()?'Admin':'Staff'}; }
+function alBase(){ Object.keys(AL_KEYS).forEach(k=>{ try{ webLogBase[k]=JSON.stringify(webState[k]||null); }catch(e){} }); }
+function alDiffLog(){   // dipanggil sebelum menyimpan website: catat bagian yang berubah (hanya admin/staff)
+  if(!isStaff() || !session || session.dev) return;
+  let changed=new Set();
+  Object.keys(AL_KEYS).forEach(k=>{ let cur; try{ cur=JSON.stringify(webState[k]||null); }catch(e){ return; } if(webLogBase[k]!==undefined && webLogBase[k]!==cur) changed.add(AL_KEYS[k]); webLogBase[k]=cur; });
+  if(!changed.size) return;
+  let w=alWho();
+  changed.forEach(label=>{ fbDb.collection('kas').doc(session.roomId).collection('changes').add({src:'web',kind:'aktivitas',summary:'Mengubah '+label,status:'applied',by:w.label,actor:{name:w.name,absen:String(session.absen||''),role:w.role},createdAt:Date.now(),appliedAt:Date.now()}).catch(()=>{}); });
+}
+function alAct(summary){   // catat aktivitas lain (galeri, album, dll.) ke log global; tidak pernah menghapus apa pun
+  try{ if(!isStaff() || !session || session.dev) return; let w=alWho();
+    fbDb.collection('kas').doc(session.roomId).collection('changes').add({src:'web',kind:'aktivitas',summary:String(summary).slice(0,180),status:'applied',by:w.label,actor:{name:w.name,absen:String(session.absen||''),role:w.role},createdAt:Date.now(),appliedAt:Date.now()}).catch(()=>{}); }catch(e){}
+}
+function alOpen(){
+  if(session.dev){
+    let n=Date.now(), sh=i=>((kasState.students||[])[i]||{}).short||('Absen '+(i+1));
+    alList=[
+      {id:'a1',src:'web',kind:'aktivitas',summary:'Mengubah jadwal',status:'applied',by:'staff '+sh(3),actor:{name:sh(3),role:'Staff',absen:'4'},createdAt:n-1800e3},
+      {id:'a2',src:'web',kind:'expense',summary:'Tambah pengeluaran: Fotokopi Rp12.000 ('+new Date().toISOString().slice(0,10)+')',status:'pending',by:'admin '+sh(4),actor:{name:sh(4),role:'Admin',absen:'5'},createdAt:n-900e3},
+      {id:'a3',src:'web',kind:'income',summary:'Tambah pemasukan: Sisa study tour Rp20.000 (2026-09-15)',status:'applied',by:'admin '+sh(4),actor:{name:sh(4),role:'Admin',absen:'5'},createdAt:n-7200e3,appliedAt:n-7100e3},
+      {id:'a4',src:'app',kind:'expense',summary:'Pengeluaran: Beli spidol Rp25.000',status:'applied',by:'admin '+sh(0),createdAt:n-3600e3,editedBy:sh(1),editedAt:n-3000e3,voidedBy:sh(0),voidedAt:n-1200e3},
+      {id:'a5',src:'web',kind:'aktivitas',summary:'Mengubah pengumuman',status:'applied',by:'staff '+sh(2),actor:{name:sh(2),role:'Staff',absen:'3'},createdAt:n-86400e3}
+    ]; renderAdminLog(); return; }
+  if(alUnsub) return;
+  alUnsub=fbDb.collection('kas').doc(session.roomId).collection('changes').orderBy('createdAt','desc').limit(300).onSnapshot(snap=>{ alList=snap.docs.map(d=>Object.assign({id:d.id},d.data())); renderAdminLog(); }, ()=>{});
+  renderAdminLog();
+}
+function alWhen(t){ try{ return new Date(t).toLocaleString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}).replace(/\./g,':'); }catch(e){ return ''; } }
+function alAdm(n){ n=String(n||'').trim(); return /^(admin|staff)\b/i.test(n)?n:('admin '+n); }
+function alEntryExists(lid){ let f=false; [kasState.manualIncome,kasState.expenses].forEach(o=>Object.keys(o||{}).forEach(mk=>(o[mk]||[]).forEach(e=>{ if(e&&e.lid===lid) f=true; }))); return f; }
+function renderAdminLog(){
+  let el=document.getElementById('alList'); if(!el) return;
+  let list=alList.filter(c=>c.kind!=='void');
+  if(!list.length){ el.innerHTML='<p class="small">Belum ada catatan.</p>'; return; }
+  el.innerHTML=list.map(c=>{
+    let st, col;
+    if(c.voidedAt){ st='✕ Ditolak'; col='var(--red)'; }
+    else if(c.status==='rejected'){ st='✕ Ditolak'+(c.note?': '+c.note:''); col='var(--red)'; }
+    else if(c.status==='pending'){ st='⏳ Belum masuk, menunggu aplikasi admin online'; col='var(--amber)'; }
+    else { st='✓ Sudah masuk'; col='var(--green,#1a9a4a)'; }
+    let who=c.src==='bot'?'Bot Telegram':(c.src==='app'?'Aplikasi':'Website');
+    let by=c.actor&&c.actor.name?((c.actor.role==='Staff'?'staff ':'admin ')+c.actor.name):(c.by||'');
+    let notes='';
+    if(c.editedAt) notes+='<div class="small" style="color:var(--amber);">Diedit oleh '+esc(alAdm(c.editedBy))+' · '+alWhen(c.editedAt)+'</div>';
+    if(c.voidedAt) notes+='<div class="small" style="color:var(--red);">Ditolak oleh '+esc(alAdm(c.voidedBy))+' · '+alWhen(c.voidedAt)+' (data dihapus dari kas)</div>';
+    let btn='';
+    if(isAdmin() && !c.voidedAt && c.status==='pending') btn='<button class="btn" style="padding:3px 10px;font-size:12px;color:var(--red);border-color:var(--red);" onclick="alReject(\''+c.id+'\')">Tolak</button>';
+    else if(isAdmin() && !c.voidedAt && (c.kind==='income'||c.kind==='expense') && c.status==='applied' && alEntryExists(c.id)) btn='<button class="btn" style="padding:3px 10px;font-size:12px;color:var(--red);border-color:var(--red);" onclick="alVoid(\''+c.id+'\')">Tolak</button>';
+    return '<div class="listrow" style="display:block;padding:6px 0;border-bottom:1px solid var(--line,#ddd);">'+(c.voidedAt?'<s style="opacity:.6;">'+esc(c.summary||'')+'</s>':esc(c.summary||''))
+      +'<div class="small"><b style="color:'+col+';">'+st+'</b> · '+who+'</div><div class="small"><b>oleh '+esc(by)+'</b> · '+alWhen(c.createdAt)+'</div>'+notes+(btn?'<div style="margin-top:4px;">'+btn+'</div>':'')+'</div>';
+  }).join('');
+}
+async function alReject(id){   // perubahan yang belum masuk: langsung ditandai ditolak
+  if(!isAdmin()||!confirm('Tolak perubahan ini? Data tidak akan diubah. Catatan tetap ada di log.')) return;
+  try{ await fbDb.collection('kas').doc(session.roomId).collection('changes').doc(id).update({status:'rejected',appliedAt:Date.now(),note:'Ditolak dari website oleh '+alWho().label}); alertBox('Perubahan ditolak.'); }catch(e){ alertBox('Gagal: '+e.message); }
+}
+async function alVoid(id){   // yang sudah masuk: minta aplikasi menghapus entrinya (aplikasi satu-satunya penulis data kas)
+  if(!isAdmin()) return;
+  let c=alList.find(x=>x.id===id); if(!c) return;
+  if(!confirm('Yakin menolak catatan ini?\n\n'+(c.summary||'')+'\n\nData akan dihapus dari kas dan total berubah. Catatan di log tetap ada, dicoret, dan tercatat ditolak oleh '+alWho().label+'. Tidak bisa dibatalkan.')) return;
+  if(session.dev){ c.voidedBy=alWho().name; c.voidedAt=Date.now(); Object.keys(kasState.manualIncome||{}).forEach(mk=>kasState.manualIncome[mk]=(kasState.manualIncome[mk]||[]).filter(e=>e.lid!==id)); renderAdminLog(); try{ renderAll(); }catch(e){} alertBox('(Demo) Ditolak: data dihapus dari kas, catatan tetap ada.'); return; }
+  let ok=await submitChange('void',{lid:id},'Tolak: '+(c.summary||'').slice(0,150));
+  if(ok) alertBox('Permintaan tolak dikirim. Data dihapus begitu aplikasi admin online.');
+}
 let webDirty=false;
 function pushWeb(){
   if(!session || session.dev) return;
   webDirty=true;
+  try{ alDiffLog(); }catch(e){}
   clearTimeout(webPushTimer);
   webPushTimer=setTimeout(()=>{
     // visitors & ratings ditulis lewat jalur terpisah (per-field) supaya tidak saling menimpa
@@ -3412,7 +3495,7 @@ function makeDemoData(){
         '2':{'3':{on:true},'17':{on:true}}, '3':{'3':{on:true},'17':{on:true},'24':{on:true}}, '4':{} }}
     },
     expenses:{'2026-09':[{date:'2026-09-12',desc:'Beli spidol',amount:15000}]},
-    manualIncome:{'2026-09':[{date:'2026-09-15',name:'Sisa study tour',amount:20000}]}
+    manualIncome:{'2026-09':[{date:'2026-09-15',name:'Sisa study tour',amount:20000,lid:'a3'}]}
   };
   const web={
     profiles:{'1':{kelas:'XII IPA 1',photo:null}},
@@ -3614,17 +3697,34 @@ function calcTunggakanFor(absen){
   list.sort((a,b)=>a.date.localeCompare(b.date));
   return list;
 }
+/* Rincian tagihan satu siswa: kas harian per kelas/semester, tambahan admin, tunggakan lama, kas kegiatan, lengkap dengan tanggal */
+function tgkDateFmt(d){ let p=String(d).split('-'); if(p.length<3) return String(d); return parseInt(p[2])+' '+(MON_ID[parseInt(p[1])-1]||p[1]).slice(0,3)+' '+p[0]; }
+function tgkBreakdown(absen){
+  let idx=parseInt(absen)-1, secs=[], gmap={};
+  calcTunggakanFor(String(absen)).forEach(e=>{
+    if(e.manual||e.added){ let k='x'; if(!gmap[k]){ gmap[k]={title:'Tambahan dari admin',items:[]}; secs.push(gmap[k]); } gmap[k].items.push({date:e.date,amount:Number(e.amount)||0,note:e.note||(e.added?'ditambahkan':'')}); return; }
+    let mk=String(e.date).slice(0,7), k='g'+mGrpKey(mk);
+    if(!gmap[k]){ gmap[k]={title:'Kas harian · '+mGrpLabel(mk),items:[]}; secs.push(gmap[k]); }
+    gmap[k].items.push({date:e.date,amount:Number(e.amount)||0,note:''});
+  });
+  let lama=((kasState.oldBoxes||{})[idx]||[]).filter(b=>!b.paid).sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(b=>({date:b.date,amount:Number(b.amount)||0,note:''}));
+  if(lama.length) secs.push({title:'Tunggakan lama',items:lama});
+  (Array.isArray(kasState.kegiatan)?kasState.kegiatan:[]).forEach(k=>{
+    if(k.closed || !(k.iuran>0)) return;
+    let paid=(k.entries||[]).filter(e=>e.type==='in'&&e.si===idx).reduce((a,e)=>a+(Number(e.amount)||0),0), owe=Math.max(0,k.iuran-paid);
+    if(owe>0) secs.push({title:'Kas kegiatan · '+(k.name||'Kegiatan'),items:[{date:k.createdAt?new Date(k.createdAt).toISOString().slice(0,10):'',amount:owe,note:'iuran '+fmtRp(k.iuran)+(paid?', sudah bayar '+fmtRp(paid):'')}]});
+  });
+  secs.forEach(x=>{ x.total=x.items.reduce((a,e)=>a+e.amount,0); });
+  return {secs:secs,total:secs.reduce((a,x)=>a+x.total,0)};
+}
 function renderTunggakan(){
   if(isWali()) return;
-  let list = calcTunggakanFor(session.absen);
-  let total = list.reduce((a,e)=>a+e.amount,0);
-  let box=document.getElementById('tunggakanBox');
-  if(!list.length){
-    box.innerHTML = `<div style="color:var(--blue);font-weight:700;">Lunas — tidak ada tunggakan</div>`;
-  } else {
-    box.innerHTML = `<div style="color:var(--amber);font-weight:700;font-size:18px;">${fmtRp(total)}</div>
-      <div class="small">Menunggak <b>${list.length}x</b> — tanggal: ${list.map(e=>e.date).join(', ')}</div>`;
-  }
+  let b=tgkBreakdown(session.absen), box=document.getElementById('tunggakanBox');
+  if(!b.total){ box.innerHTML=`<div style="color:var(--blue);font-weight:700;">Lunas — tidak ada tunggakan</div>`; return; }
+  box.innerHTML=`<div style="color:var(--amber);font-weight:700;font-size:18px;">${fmtRp(b.total)}</div><div class="small" style="margin-bottom:6px;">Total semua tunggakan (semua semester dan kelas)</div>`+
+    b.secs.map((x,i)=>`<details ${b.secs.length<=2||x.items.length<=6?'open':''} style="margin:4px 0;"><summary style="cursor:pointer;"><b>${esc(x.title)}</b> · ${x.items.length}x · <b style="color:var(--amber);">${fmtRp(x.total)}</b></summary>`+
+      `<div class="small" style="margin:4px 0 6px 12px;line-height:1.7;">`+x.items.map(e=>`${esc(e.date?tgkDateFmt(e.date):'-')} — ${fmtRp(e.amount)}${e.note?` <span style="opacity:.7;">(${esc(e.note)})</span>`:''}`).join('<br>')+`</div></details>`).join('')+
+    `<div style="border-top:1px solid var(--line,#ddd);margin-top:6px;padding-top:6px;"><b>Total tunggakan: ${fmtRp(b.total)}</b></div>`;
 }
 function renderEsTunggakan(){
   let list=calcTunggakanFor(activeEditAbsen);
@@ -4102,7 +4202,7 @@ function renderGaleri(){
 function reloadDriveAlbum(){ var a=albumList.find(function(x){return x.id===galeriView;}); if(!a) return; delete driveCache[a.driveFolderId]; renderGaleri(); }
 async function setDriveCover(fid){
   if(!isAdmin()||!galeriView){ alertBox('Sampul album hanya bisa diatur Admin.'); return; }
-  try{ await fbDb.collection('website').doc(session.roomId).collection('albums').doc(galeriView).set({coverId:fid},{merge:true}); alertBox('Sampul album diganti.'); }catch(e){ alertBox('Gagal: '+e.message); }
+  try{ await fbDb.collection('website').doc(session.roomId).collection('albums').doc(galeriView).set({coverId:fid},{merge:true}); alertBox('Sampul album diganti.'); alAct('Mengganti sampul album'); }catch(e){ alertBox('Gagal: '+e.message); }
 }
 function openAlbumModal(id){
   albumEditId=id||null; albumCoverData=undefined;
@@ -4134,8 +4234,8 @@ async function saveAlbum(){
   try{
     var data={name:name};
     if(fid){ data.driveFolderId=fid; data.driveUrl=durl; } else { data.driveFolderId=''; data.driveUrl=''; }
-    if(albumEditId){ if(isAdmin()&&albumCoverData!==undefined) data.cover=albumCoverData; await col.doc(albumEditId).set(data,{merge:true}); delete driveCache[fid]; }
-    else { if(isAdmin()){ data.cover=albumCoverData||''; data.coverId=''; } data.createdAt=Date.now(); await col.add(data); }
+    if(albumEditId){ if(isAdmin()&&albumCoverData!==undefined) data.cover=albumCoverData; await col.doc(albumEditId).set(data,{merge:true}); delete driveCache[fid]; alAct('Mengubah album galeri: '+name); }
+    else { if(isAdmin()){ data.cover=albumCoverData||''; data.coverId=''; } data.createdAt=Date.now(); await col.add(data); alAct('Membuat album galeri: '+name); }
     closeModal('album'); alertBox('Album disimpan.');
   }catch(e){ alertBox('Gagal menyimpan album: '+e.message+' (pastikan firestore.rules terbaru sudah dipublish)'); }
 }
@@ -4145,7 +4245,7 @@ async function deleteAlbum(id){
   try{
     var ps=galleryList.filter(function(g){return g.albumId===id;});
     for(var i=0;i<ps.length;i++) await fbDb.collection('website').doc(session.roomId).collection('gallery').doc(ps[i].id).set({albumId:''},{merge:true});
-    await fbDb.collection('website').doc(session.roomId).collection('albums').doc(id).delete();
+    await fbDb.collection('website').doc(session.roomId).collection('albums').doc(id).delete(); alAct('Menghapus album galeri');
     galeriView=null; alertBox('Album dihapus.');
   }catch(e){ alertBox('Gagal menghapus album: '+e.message); }
 }
@@ -4158,7 +4258,7 @@ function openMovePhoto(id){
 }
 async function confirmMovePhoto(){
   if(!isStaff()||!movePhotoId) return;
-  try{ await fbDb.collection('website').doc(session.roomId).collection('gallery').doc(movePhotoId).set({albumId:document.getElementById('moveAlbumSel').value},{merge:true}); closeModal('movephoto'); alertBox('Foto dipindahkan.'); }
+  try{ await fbDb.collection('website').doc(session.roomId).collection('gallery').doc(movePhotoId).set({albumId:document.getElementById('moveAlbumSel').value},{merge:true}); closeModal('movephoto'); alertBox('Foto dipindahkan.'); alAct('Memindahkan foto galeri ke album lain'); }
   catch(e){ alertBox('Gagal memindahkan: '+e.message); }
 }
 function downloadPhoto(id){
@@ -4206,7 +4306,7 @@ function addGaleriPhoto(){
       await fbDb.collection('website').doc(session.roomId).collection('gallery').add({
         photo:dataUrl, addedAt:Date.now(), albumId:(galeriView && galeriView!=='all' && galeriView!=='none') ? galeriView : ''
       });
-      alertBox('Foto galeri tersimpan.');
+      alertBox('Foto galeri tersimpan.'); alAct('Menambah foto galeri');
     }catch(e){ alertBox('Gagal menyimpan foto: '+e.message); }
   }).catch(e=>alertBox(e.message)).finally(()=>{ document.getElementById('galeriInput').value=''; });
 }
@@ -4218,7 +4318,7 @@ async function removeGaleri(id){
   }catch(e){ alertBox('Gagal menghapus foto: '+e.message); return; }
   // 2) buang dokumen sisa; kalau aturan terbaru belum dipublish, sisa kecil ini tidak terlihat siapa pun
   try{ await ref.delete(); }catch(e){}
-  alertBox('Foto dihapus.');
+  alertBox('Foto dihapus.'); alAct('Menghapus foto galeri');
 }
 
 /* ---- Jadwal ---- */
@@ -4480,11 +4580,21 @@ async function esSaveBiodata(){
 }
 
 /* ---- Data Kas: lihat saja untuk semua token, sesuai data aplikasi ---- */
+/* Kelompok bulan (kelas / semester), sama dengan aplikasi */
+const MON_ID=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+function kasMkLabel(mk){ let p=String(mk).split('-'); return (MON_ID[parseInt(p[1])-1]||p[1])+' '+p[0]; }
+function mSem(mk){ let m=(kasState.months||{})[mk]||{}; if(m.sem===1||m.sem===2) return m.sem; return parseInt(String(mk).split('-')[1])>=7?1:2; }
+function mGrpKey(mk){ let m=(kasState.months||{})[mk]||{}; return (m.kelas||'')+'|'+mSem(mk); }
+function mGrpLabel(mk){ let m=(kasState.months||{})[mk]||{}; return (m.kelas?'Kelas '+m.kelas+' · ':'')+'Semester '+mSem(mk); }
+function mGrpTagged(){ return Object.keys(kasState.months||{}).some(k=>{ let m=kasState.months[k]; return m&&(m.kelas||m.sem); }); }
 function populateKasMonthSelect(){
   let sel=document.getElementById('kasMonthSel');
   let prev=sel.value;
   let keys=Object.keys(kasState.months||{}).sort();
-  sel.innerHTML = keys.length ? keys.map(k=>`<option value="${k}">${k}</option>`).join('') : '<option value="">-</option>';
+  if(!keys.length) sel.innerHTML='<option value="">-</option>';
+  else if(!mGrpTagged()) sel.innerHTML=keys.map(k=>`<option value="${k}">${kasMkLabel(k)}</option>`).join('');
+  else { let g={}, ord=[]; keys.forEach(k=>{ let gk=mGrpKey(k); if(!g[gk]){ g[gk]={label:mGrpLabel(k),items:[]}; ord.push(gk); } g[gk].items.push(k); });
+    sel.innerHTML=ord.map(gk=>`<optgroup label="${esc(g[gk].label)}">`+g[gk].items.map(k=>`<option value="${k}">${kasMkLabel(k)}</option>`).join('')+'</optgroup>').join(''); }
   if(keys.includes(prev)) sel.value=prev; else if(keys.length) sel.value=keys[keys.length-1];
 }
 function incomeChecklistForKasDate(mk, day){
@@ -5036,6 +5146,7 @@ function openModal(id){
   if(id==='lihatlaporan') renderLaporanList();
   if(id==='laprofillist') renderLapProfilList();
   if(id==='loginlog') renderLoginLog();
+  if(id==='adminlog') alOpen();
   if(id==='arrears'){ renderArrearsModal(); ktView('Daftar tunggakan siswa'); }
   if(id==='rotate') rotReset();
   if(id==='themeclass') renderThemeSwatches();

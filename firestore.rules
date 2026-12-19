@@ -155,6 +155,10 @@ service cloud.firestore {
         allow read, write: if isDev();
         allow get, list: if notBlocked() && isMemberOf(roomId);
         allow create, update: if notBlocked() && maintenanceOff() && isEditorOf(roomId);
+        // Admin Kelas (staff) hanya boleh MENCATAT aktivitasnya (pengumuman/jadwal/tugas/kontak), bukan perubahan keuangan.
+        allow create: if notBlocked() && maintenanceOff() && isStaffOf(roomId)
+          && request.resource.data.src == 'web' && request.resource.data.kind == 'aktivitas' && request.resource.data.status == 'applied'
+          && request.resource.data.summary is string && request.resource.data.summary.size() <= 200;
         // Riwayat TIDAK bisa dihapus oleh siapa pun (kecuali developer).
       }
 
