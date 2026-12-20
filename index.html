@@ -4297,8 +4297,8 @@ var albumList=[], albumUnsub=null, galeriView=null /* null=daftar album, 'all', 
 function galeriEsc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
 function subscribeAlbums(roomId){
   if(albumUnsub) albumUnsub();
-  albumUnsub = fbDb.collection('website').doc(roomId).collection('albums').orderBy('createdAt','asc').onSnapshot(snap=>{
-    albumList = snap.docs.map(d=>({id:d.id, ...d.data()}));
+  albumUnsub = fbDb.collection('website').doc(roomId).collection('albums').orderBy('createdAt','desc').limit(60).onSnapshot(snap=>{
+    albumList = snap.docs.map(d=>({id:d.id, ...d.data()})).reverse();   // query desc+limit agar yang terpotong album terlama; urutan tampil tetap lama→baru
     if(galeriView && galeriView!=='all' && galeriView!=='none' && !albumList.find(a=>a.id===galeriView)) galeriView=null;
     renderGaleri();
   }, err=>{ /* aturan 'albums' belum dipublish: galeri tetap jalan tanpa album */ albumList=[]; renderGaleri(); });
