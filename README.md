@@ -206,3 +206,11 @@ Bulatan hijau tidak lagi "muncul" (animasi pop) di menu baru, tetapi bergeser ha
 
 ## Redesain website "Buku Tahunan Modern"
 Tema bawaan (`hijau-gelap`, tampil sebagai "Klasik Sekolah"): krem kertas + biru tinta + emas, pita warna (coral/emas/mint/langit/lilac) di bilah atas, kartu profil gaya kartu pelajar, judul serif Fraunces (`--font-display`), foto galeri ala polaroid, pengumuman/tugas berpita warna, ilustrasi login buku + toga. Token baru: `--rose-*`, `--sun-*`, `--coral`, `--mint`, `--sky`, `--lilac`, `--gold`. Lapisan gaya ada di blok "REDESAIN" di akhir `<style>` pertama; tema warna lain (hijau terang, oranye, dst.) tetap berlaku dan ikut memakai bentuk baru. Mode gelap = biru malam + emas. Lokasi font: Google Fonts (Fraunces) dengan cadangan Georgia.
+
+## Catatan Desember 2026 (hemat kuota Firebase)
+- Semua foto (galeri, foto profil, sampul album, logo kelas) disimpan di Google Drive kelas lewat Worker (relay `gu` dan `ph`, folder "Backup Kas Kelas (nama)/Galeri Kelas, Foto Profil, Sampul Album, Logo Kelas"). Firestore hanya menyimpan id file dan alamat thumbnail. Foto lama dipindah dengan tombol "Pindahkan foto lama ke Google Drive" (Galeri, admin).
+- Kunjungan: `website/{room}/stats/d<tanggal>` (siapa login, 1x per orang per hari); hanya Admin yang bisa membaca. Dokumen `website/{room}` tidak lagi ditulis saat login.
+- Galeri: halaman pertama 12 foto realtime, lanjutannya dengan kursor (12 per klik), maksimal 36 foto per tampilan.
+- Antrean simpan di aplikasi (anti hilang saat kuota habis), penjaga tulis di website saat server penuh, notifikasi Telegram server penuh/normal (`/server`).
+- Batas gagal login: 5x per IP atau identitas -> kunci 10 menit (Worker `lgHandle`).
+- Cek update aplikasi punya cadangan lewat Worker (relay `up`) bila alamat GitHub diblokir DNS.

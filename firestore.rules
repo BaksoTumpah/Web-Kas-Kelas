@@ -194,14 +194,27 @@ service cloud.firestore {
       allow update: if notBlocked() && maintenanceOff() && isMemberOf(roomId)
         && (isStaffOf(roomId) || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['profiles', 'visitors', 'ratings', 'loginLogs']));
 
+      // KUNJUNGAN: stats/visits (jumlah per siswa) dan stats/d<tanggal> (siapa login). Hanya Admin yang boleh membaca; siswa hanya menulis catatan miliknya.
+      match /stats/{sid} {
+        allow read, write: if isDev();
+        allow get, list: if isEditorOf(roomId);
+        allow create, update: if notBlocked() && maintenanceOff() && isMemberOf(roomId)
+          && ((sid == 'visits' && request.resource.data.keys().hasOnly(['visitors']))
+           || (sid.matches('d[0-9]{4}-[0-9]{2}-[0-9]{2}') && request.resource.data.keys().hasOnly(['logs'])));
+        allow delete: if notBlocked() && maintenanceOff() && isEditorOf(roomId);
+      }
+
       // GALERI BERSAMA: tiap foto satu dokumen terpisah.
       // Permintaan HAPUS biasa tidak membawa data, sehingga menghapus dilakukan dua langkah:
       // (1) update menandai deleted=true + mengosongkan foto, (2) hapus dokumen sisa (hanya kalau sudah deleted).
       match /gallery/{photoId} {
         allow read, write: if isDev();
         allow get, list: if canRead(roomId);
-        allow create, update: if notBlocked() && maintenanceOff() && isMemberOf(roomId);
-        allow delete: if notBlocked() && maintenanceOff() && isMemberOf(roomId) && resource.data.deleted == true;
+        // Foto galeri disimpan di Google Drive kelas; dokumen ini hanya berisi id + alamat thumbnail dan ditulis Worker (tidak ada lagi foto base64 dari browser).
+        allow create: if notBlocked() && isWorker();
+        allow update: if notBlocked() && (isWorker() || (maintenanceOff() && isStaffOf(roomId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['albumId'])));
+        allow delete: if notBlocked() && (isWorker() || (maintenanceOff() && isStaffOf(roomId) && resource.data.deleted == true));
       }
 
       // ALBUM GALERI: nama + sampul album. Hanya Editor/Admin Kelas yang boleh membuat, mengubah, dan menghapus.
@@ -210,9 +223,9 @@ service cloud.firestore {
         allow get, list: if canRead(roomId);
         // Sampul album (cover / coverId) hanya boleh diatur Admin (editor); Admin Kelas boleh membuat, mengganti nama, dan menghapus album.
         allow create: if notBlocked() && maintenanceOff() && isStaffOf(roomId)
-          && (isEditorOf(roomId) || !(('cover' in request.resource.data) || ('coverId' in request.resource.data)));
-        allow update: if notBlocked() && maintenanceOff() && isStaffOf(roomId)
-          && (isEditorOf(roomId) || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['cover','coverId']));
+          && (isEditorOf(roomId) || !(('cover' in request.resource.data) || ('coverId' in request.resource.data) || ('coverFid' in request.resource.data)));
+        allow update: if notBlocked() && (isWorker() || (maintenanceOff() && isStaffOf(roomId)
+          && (isEditorOf(roomId) || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['cover','coverId','coverFid']))));
         allow delete: if notBlocked() && maintenanceOff() && isStaffOf(roomId);
       }
 

@@ -215,6 +215,18 @@ tbody tr:last-child td{border-bottom:none;}
 .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:var(--s3);
   padding:calc(10px + env(safe-area-inset-top,0)) var(--s4) 10px;background:var(--glass);
   border-bottom:1px solid var(--line);}
+.btn.fab-hidden{display:none !important;}
+#fabBack{position:fixed;left:10px;top:calc(68px + env(safe-area-inset-top,0px));width:44px;height:44px;border-radius:50%;z-index:25;display:none;align-items:center;justify-content:center;padding:0;border:1px solid var(--line);background:var(--card);color:var(--text);box-shadow:0 6px 16px -6px rgba(0,0,0,.4);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+#fabBack.on{display:flex;}
+#fabBack svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;}
+#fabBack:active{transform:scale(.94);}
+body.fab-on .view.active{padding-top:46px;}   /* ruang untuk tombol kembali melayang */
+#lightbox{display:none;position:fixed;inset:0;z-index:150;background:rgba(0,0,0,.95);align-items:center;justify-content:center;flex-direction:column;padding:56px 10px 86px;touch-action:pan-y;}
+#lightbox img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.5);}
+#lightbox .lb-x{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;width:42px;height:42px;border-radius:50%;border:none;background:rgba(255,255,255,.16);color:#fff;font-size:20px;cursor:pointer;}
+#lightbox .lb-nav{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:56px;border:none;background:rgba(255,255,255,.14);color:#fff;font-size:30px;line-height:1;cursor:pointer;border-radius:10px;}
+#lightbox .lb-prev{left:6px;} #lightbox .lb-next{right:6px;}
+#lightbox .lb-bar{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:center;gap:14px;color:#fff;font-size:13px;}
 .iconbtn{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:40px;padding:0;border-radius:var(--r-pill);
   background:var(--card);border:1px solid var(--line);color:var(--text);font-size:18px;line-height:1;cursor:pointer;font-family:inherit;box-shadow:var(--shadow-1);}
 .iconbtn.pill{padding:0 14px;gap:6px;font-size:12.5px;font-weight:600;white-space:nowrap;}
@@ -811,6 +823,8 @@ body.is-wali .tugas-sec, body.is-wali #tunggakanCard, body.is-wali #tugasHomeCar
   <button class="iconbtn pill" onclick="doLogout()" title="Keluar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v8"/><path d="M7 6.6a7.5 7.5 0 1 0 10 0"/></svg> <span>Keluar</span></button>
 </div>
 
+<div id="lightbox" onclick="lbClose()"><button class="lb-x" type="button" onclick="event.stopPropagation();lbClose()" aria-label="Tutup">✕</button><button class="lb-nav lb-prev" id="lbPrev" type="button" onclick="event.stopPropagation();lbStep(-1)" aria-label="Sebelumnya">‹</button><img id="lbImg" alt="" onclick="event.stopPropagation()"><button class="lb-nav lb-next" id="lbNext" type="button" onclick="event.stopPropagation();lbStep(1)" aria-label="Berikutnya">›</button><div class="lb-bar" onclick="event.stopPropagation()"><span id="lbCap"></span><button class="btn primary" type="button" onclick="lbSave()">Simpan</button></div></div>
+<button id="fabBack" type="button" onclick="fabBackGo()" aria-label="Kembali" title="Kembali"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
 <nav class="bnav none" id="bnav" aria-label="Navigasi utama"><div class="bnav-bar"><button class="bnav-item" data-nav="home" onclick="navGo('home')" aria-label="Beranda"><span class="bnav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.2 12 4l8 7.2V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.5H9v5.5H5.5A1.5 1.5 0 0 1 4 19z"/></svg></span><span class="bnav-lbl">Beranda</span></button><button class="bnav-item" data-nav="datakas" onclick="navGo('datakas')" aria-label="Kas"><span class="bnav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6H18v3"/><path d="M4 8.5V17a2.5 2.5 0 0 0 2.5 2.5H19a1 1 0 0 0 1-1V10a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 1 4 8.5z"/><circle cx="16" cy="14" r="1.1" fill="currentColor"/></svg></span><span class="bnav-lbl">Kas</span></button><button class="bnav-item" data-nav="galeri" onclick="navGo('galeri')" aria-label="Galeri"><span class="bnav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="3.5"/><circle cx="9" cy="10.5" r="1.6"/><path d="m5 17 4.5-4.5 3 3 2.5-2.5 4 4"/></svg></span><span class="bnav-lbl">Galeri</span></button><button class="bnav-item" data-nav="jadwal" onclick="navGo('jadwal')" aria-label="Jadwal"><span class="bnav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3.5"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></span><span class="bnav-lbl">Jadwal</span></button><button class="bnav-item" data-nav="kontak" onclick="navGo('kontak')" aria-label="Kontak"><span class="bnav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4h3l1.5 4-2 1.2a10 10 0 0 0 5.8 5.8L16 13l4 1.5v3a2.5 2.5 0 0 1-2.5 2.5A13.5 13.5 0 0 1 4 6.5 2.5 2.5 0 0 1 6.5 4z"/></svg></span><span class="bnav-lbl">Kontak</span></button></div><div class="bnav-bubble" aria-hidden="true"><span class="bnav-bico"></span></div></nav>
 <div class="wrap">
 
@@ -942,8 +956,10 @@ body.is-wali .tugas-sec, body.is-wali #tunggakanCard, body.is-wali #tugasHomeCar
   <input type="file" accept="image/*" id="galeriInput" style="display:none;" onchange="addGaleriPhoto()">
   <div class="mrow" id="galeriAdminBtn" style="display:none;margin-top:0;">
     <button class="btn primary" style="width:100%;" id="galeriAddBtn" onclick="document.getElementById('galeriInput').click()">+ Tambah Foto</button>
+    <button class="btn" style="width:100%;margin-top:6px;display:none;" id="galeriMigBtn" onclick="migrateFotoDrive()">Pindahkan foto lama ke Google Drive</button>
   </div>
   <div class="gallery-grid" id="galeriGrid" style="margin-top:10px;"></div>
+  <div id="galeriMore" style="text-align:center;margin-top:10px;"></div>
   <button class="btn" style="margin-top:14px;" id="galeriBackBtn" onclick="galeriBack()">← Kembali</button>
 </div>
 
@@ -1114,7 +1130,6 @@ body.is-wali .tugas-sec, body.is-wali #tunggakanCard, body.is-wali #tugasHomeCar
 </div>
 
 <div class="sitefooter" id="siteFooter">
-  <div class="vis" id="visitorText"></div>
   <div class="wm">Website by felischaus</div>
 </div>
 </div>
@@ -1275,11 +1290,10 @@ body.is-wali .tugas-sec, body.is-wali #tunggakanCard, body.is-wali #tugasHomeCar
 <div class="modal-bg" id="modal-loginlog"><div class="modal">
   <h2 class="h">Log Kunjungan</h2>
   <p class="small" id="visitorSummary"></p>
-  <p class="small">Catatan nama, absen, tanggal, dan jam setiap kali anggota login ke website.</p>
+  <p class="small">Catatan nama, absen, tanggal, dan jam anggota login ke website (satu catatan per orang per hari, jam login pertama).</p>
   <div id="loginLogList" style="max-height:300px;overflow-y:auto;"></div>
   <div class="mrow">
     <button class="btn" style="color:var(--red);border-color:var(--red);" onclick="clearLoginLog()">Bersihkan Log</button>
-    <button class="btn" style="color:var(--red);border-color:var(--red);" onclick="resetVisitorCount()">Reset Jumlah Kunjungan</button>
   </div>
   <div class="mrow"><button class="btn" onclick="closeModal('loginlog')">Tutup</button></div>
 </div></div>
@@ -1489,7 +1503,7 @@ function fbInit(){
   if(!firebaseConfig.apiKey || firebaseConfig.apiKey.indexOf('GANTI')===0) return false;
   try{ firebase.initializeApp(firebaseConfig);
     try{ if(APPCHECK_SITE_KEY && firebase.appCheck){ var P=firebase.appCheck; firebase.appCheck().activate(P.ReCaptchaEnterpriseProvider ? new P.ReCaptchaEnterpriseProvider(APPCHECK_SITE_KEY) : APPCHECK_SITE_KEY, true); } }catch(e){}
-    fbDb=firebase.firestore(); fbReadyFlag=true; return true; }
+    fbDb=firebase.firestore(); try{ var __rt=fbDb.runTransaction.bind(fbDb); fbDb.runTransaction=function(){ if(QL.on) return quotaBlocked(); var r=__rt.apply(null,arguments); return r.catch(function(e){ if(quotaIs(e)) quotaLock(e,true); throw e; }); }; }catch(e){} fbReadyFlag=true; return true; }
   catch(e){ return false; }
 }
 async function ensureAnonAuth(){
@@ -1567,7 +1581,7 @@ async function ktLog(type, f){
     await fbDb.collection('logs').add(doc);
   }catch(e){}
 }
-function ktView(what){ const k='v|'+what, now=Date.now(); if(ktSeen[k] && now-ktSeen[k]<300000) return; ktSeen[k]=now; ktLog('data_view',{what}); }   // dicatat maks. 1x / 5 menit
+function ktView(what){ const k='v|'+what; if(ktSeen[k]) return; ktSeen[k]=Date.now(); ktLog('data_view',{what}); }   // dicatat 1x per sesi per halaman (dulu tiap 5 menit): hemat kuota tulis
 function ktExport(what){ ktLog('data_export',{what}); }
 async function ktFail(what, tgt, roomId){ ktLog('login_fail',{role:'anon', what, tgt:tgt||'', roomId:roomId||'', who:''}); }
 /* ---------- sesi / perangkat ---------- */
@@ -1585,7 +1599,7 @@ async function ktSessionStart(info){
     await fbDb.collection('sessions').doc(sid).set(Object.assign({}, b, {kind:info.kind, roomId:info.roomId||'', who:String(info.who||'').slice(0,60), startedAt:FV.serverTimestamp(), lastSeen:FV.serverTimestamp()}));
     ktSid=sid;
     ktSessUnsub=fbDb.collection('sessions').doc(sid).onSnapshot(s=>{ if(s.exists && s.data().revoked===true) ktForced('revoked'); }, err=>{ if(err && err.code==='permission-denied') ktForced('blocked'); });
-    ktHb=setInterval(ktHeartbeat, 240000);   // 4 menit: hemat kuota tulis
+    ktHb=setInterval(ktHeartbeat, 600000);   // 10 menit: hemat kuota tulis
   }catch(e){ ktSid=null; }
 }
 function ktHeartbeat(){
@@ -1617,9 +1631,10 @@ function ktWatchConfig(){
 /* cadangan: ambil ulang config tiap 45 dtk saat layar terlihat dan saat aplikasi dibuka lagi (jika pendengar realtime terputus) */
 async function ktPollConfig(){
   if(document.hidden || !fbInit()) return;
+  if(ktCfgUnsub && !ktCfgErr) return;   // pendengar realtime sehat -> tidak perlu baca ulang (hemat kuota baca)
   try{ await ensureAnonAuth(); const s=await fbDb.collection('config').doc('app').get(); const c=ktGhApply(s.exists?s.data():{}); ktCfgErr=''; if(JSON.stringify(c)!==JSON.stringify(ktCfg)){ ktCfg=c; ktApplyConfig(); } }catch(e){ ktCfgErr=(e&&e.code)||'error'; }
 }
-try{ document.addEventListener('visibilitychange',function(){ if(!document.hidden){ if(!ktCfgUnsub) ktWatchConfig(); ktPollConfig(); } }); clearInterval(ktCfgPoll); ktCfgPoll=setInterval(ktPollConfig,45000); }catch(e){}
+try{ document.addEventListener('visibilitychange',function(){ if(!document.hidden){ if(!ktCfgUnsub) ktWatchConfig(); ktPollConfig(); } }); clearInterval(ktCfgPoll); ktCfgPoll=setInterval(ktPollConfig,300000); }catch(e){}
 function ktApplyConfig(){
   ktGhApply();
   const on=ktCfg.maintenanceOn===true, ov=document.getElementById('maintOverlay');
@@ -1936,6 +1951,18 @@ async function dvLoadAll(){
   kas.docs.forEach(d=>{ const v=d.data()||{}; const r=R(d.id); r.kas=v.state||{}; r.kasDoc=v; r.kasBytes=dvBytes(v); });
   web.docs.forEach(d=>{ const v=d.data()||{}; const r=R(d.id); r.web=v; r.webDoc=v; r.webBytes=dvBytes(v); });
   ros.docs.forEach(d=>{ const v=d.data()||{}, r=rooms[d.id]; if(r && r.kas && Array.isArray(r.kas.students) && Array.isArray(v.pii) && v.pii.length===r.kas.students.length) r.kas.students.forEach((s,i)=>{ const p=v.pii[i]||{}; s.nisn=p.nisn||''; s.nis=p.nis||''; s.birthDate=p.birthDate||''; s.birthYear=p.birthYear||0; }); });
+  // kunjungan baru ada di sub-koleksi stats: gabungkan ke tampilan (data lama di dokumen website tetap dihitung)
+  await Promise.all(Object.keys(rooms).map(async id=>{ try{
+    const r=rooms[id]; if(!r.web) return;
+    const sn=await fbDb.collection('website').doc(id).collection('stats').orderBy(firebase.firestore.FieldPath.documentId(),'desc').limit(15).get();
+    const w=Object.assign({},r.web), vis=Object.assign({},w.visitors||{}), logs=(w.loginLogs||[]).slice();
+    sn.docs.forEach(d=>{ const v=d.data()||{};
+      if(d.id==='visits'){ Object.keys(v.visitors||{}).forEach(a=>{ const o=vis[a]||{count:0,last:''}, n=v.visitors[a]||{}; vis[a]={count:(Number(o.count)||0)+(Number(n.count)||0), last:(n.last||'')>(o.last||'')?n.last:o.last}; }); }
+      else if(/^d\d{4}-\d\d-\d\d$/.test(d.id)){ Object.keys(v.logs||{}).forEach(a=>{ const l=v.logs[a]||{}; logs.push({absen:a,name:l.name||('Absen '+a),date:d.id.slice(1),time:l.time||''}); }); }
+    });
+    logs.sort((x,y)=>((x.date||'')+' '+(x.time||'')).localeCompare((y.date||'')+' '+(y.time||'')));
+    w.visitors=vis; w.loginLogs=logs; r.web=w;
+  }catch(e){} }));
   dvData={rooms, loadedAt:Date.now()};
 }
 async function dvReload(){
@@ -2433,7 +2460,7 @@ async function dvClearLogs(days){
 /* ---------- 3. SESI & PERANGKAT ---------- */
 function dvSessList(){
   const now=Date.now();
-  return dvLive.sessions.map(s=>{ const last=dvMs(s.lastSeen)||dvMs(s.startedAt); return Object.assign({},s,{last, start:dvMs(s.startedAt), active:now-last<9*60e3 && s.revoked!==true}); }).sort((a,b)=>b.last-a.last);
+  return dvLive.sessions.map(s=>{ const last=dvMs(s.lastSeen)||dvMs(s.startedAt); return Object.assign({},s,{last, start:dvMs(s.startedAt), active:now-last<13*60e3 && s.revoked!==true}); }).sort((a,b)=>b.last-a.last);
 }
 const DV_KIND={developer:'Developer',admin:'Admin',user:'User'};
 function dvSessRow(s){
@@ -3136,6 +3163,117 @@ function fmtRp(n){ return "Rp"+Math.round(n).toLocaleString("id-ID"); }
 function isAdmin(){ return session && session.role==='editor'; }
 /* Admin Kelas (token 'staff'): boleh kelola pengumuman, jadwal, tugas, galeri, kontak. TIDAK boleh ubah keuangan/data siswa/token. */
 function isStaff(){ return !!session && (session.role==='editor' || session.role==='staff'); }
+/* ===== Server kena batas (kuota harian Firebase habis): website hanya bisa MELIHAT =====
+   Semua penulisan ke Firestore ditutup di satu tempat (di sini) dan penulisan lewat Worker yang mengubah data juga ditolak,
+   supaya tidak ada data setengah tertulis atau tabrakan dengan antrean aplikasi admin. Terbuka lagi otomatis saat kuota reset. */
+var QL={on:false, until:0, tm:null};
+function quotaIs(e){ return !!(e && (e.code==='resource-exhausted' || /quota|resource.exhausted/i.test(String(e.message||'')))); }
+function quotaResetAt(){
+  try{
+    var f=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'}), p={};
+    f.formatToParts(new Date()).forEach(function(x){ p[x.type]=parseInt(x.value,10); });
+    return Date.now()+(86400-((p.hour%24)*3600+p.minute*60+p.second))*1000+60000;
+  }catch(e){ return Date.now()+3600000; }
+}
+function quotaClock(t){ try{ return new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}).replace(':','.'); }catch(e){ return ''; } }
+function quotaBar(){
+  var el=document.getElementById('quotaBar');
+  if(!QL.on){ if(el) el.remove(); document.body.classList.remove('quota-lock'); return; }
+  var adm=false; try{ adm=!!(typeof isStaff==='function' && isStaff()); }catch(e){}
+  if(!adm){ if(el) el.remove(); document.body.classList.add('quota-lock'); return; }   // banner merah hanya untuk admin dan staff
+  if(!el){ el=document.createElement('div'); el.id='quotaBar'; el.setAttribute('role','alert'); el.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99999;background:#b3261e;color:#fff;font:600 13px/1.4 system-ui,sans-serif;padding:calc(8px + env(safe-area-inset-top,0)) 14px 8px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.25);'; document.body.appendChild(el); }
+  el.textContent='Server sedang penuh (kuota harian habis). Website sementara hanya bisa dilihat, perubahan dikunci sampai sekitar '+quotaClock(QL.until)+'. Data yang sudah ada aman.';
+  document.body.classList.add('quota-lock');
+}
+function quotaReport(st,w){ try{ if(typeof relayCall==='function') relayCall({qt:{s:st,w:w?1:0}}); }catch(e){} }   // kabari bot Telegram lewat Worker
+function quotaLock(e,isWrite){
+  var was=QL.on; QL.on=true; QL.until=isWrite?quotaResetAt():Math.max(QL.until,Date.now()+600000);
+  clearTimeout(QL.tm); QL.tm=setTimeout(function(){ QL.on=false; quotaBar(); quotaReport('ok'); },Math.max(5000,QL.until-Date.now()));   // buka lagi; kalau masih penuh, kunci muncul lagi saat gagal
+  quotaBar(); if(!was) quotaReport('hit',isWrite);
+}
+var QL_GEST=0; ['pointerdown','keydown','touchstart'].forEach(function(ev){ try{ document.addEventListener(ev,function(){ QL_GEST=Date.now(); },true); }catch(e){} });
+function quotaToast(){
+  if(Date.now()-QL_GEST>2500) return;   // hanya untuk aksi yang baru saja dilakukan pengguna, bukan tulis otomatis di latar
+  var el=document.getElementById('quotaToast');
+  if(!el){ el=document.createElement('div'); el.id='quotaToast'; el.setAttribute('role','status'); el.style.cssText='position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0));transform:translateX(-50%);z-index:99999;max-width:88vw;background:#2b2b2b;color:#fff;font:600 13px/1.4 system-ui,sans-serif;padding:11px 16px;border-radius:12px;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.35);'; document.body.appendChild(el); }
+  el.textContent='Server sedang penuh, perubahan belum bisa disimpan. Coba lagi sekitar pukul '+quotaClock(QL.until)+'.';
+  el.style.display='block'; clearTimeout(el._t); el._t=setTimeout(function(){ el.style.display='none'; },4500);
+}
+function quotaBlocked(){ quotaToast(); var e=new Error('Server sedang penuh (kuota harian). Website sementara hanya bisa dilihat, coba lagi nanti.'); e.code='resource-exhausted'; e.quotaLock=true; return Promise.reject(e); }
+(function(){
+  try{
+    var F=firebase.firestore;
+    var wrapW=function(proto,m){ if(!proto||!proto[m]) return; var o=proto[m]; proto[m]=function(){ if(QL.on) return quotaBlocked(); var r=o.apply(this,arguments); return (r&&r.catch)?r.catch(function(e){ if(quotaIs(e)) quotaLock(e,true); throw e; }):r; }; };
+    ['set','update','delete'].forEach(function(m){ wrapW(F.DocumentReference&&F.DocumentReference.prototype,m); });
+    wrapW(F.CollectionReference&&F.CollectionReference.prototype,'add');
+    wrapW(F.WriteBatch&&F.WriteBatch.prototype,'commit');
+    var wrapR=function(proto){
+      if(!proto) return;
+      if(proto.get){ var og=proto.get; proto.get=function(){ var r=og.apply(this,arguments); return (r&&r.catch)?r.catch(function(e){ if(quotaIs(e)) quotaLock(e,false); throw e; }):r; }; }
+      if(proto.onSnapshot){ var os=proto.onSnapshot; proto.onSnapshot=function(){
+        var a=[].slice.call(arguments), i=(a[0]&&typeof a[0]==='object'&&typeof a[0].next!=='function')?1:0, t=a[i];
+        var hook=function(e){ if(quotaIs(e)) quotaLock(e,false); };
+        if(typeof t==='function'){ var er=a[i+1]; a[i+1]=function(e){ hook(e); if(er) er(e); }; }
+        else if(t&&typeof t==='object'){ var er2=t.error; t.error=function(e){ hook(e); if(er2) er2(e); }; }
+        return os.apply(this,a);
+      }; }
+    };
+    wrapR(F.DocumentReference&&F.DocumentReference.prototype); wrapR(F.Query&&F.Query.prototype);
+    var of=window.fetch;
+    window.fetch=function(u,init){
+      try{
+        if(QL.on && typeof TG_RELAY_URL!=='undefined' && u===TG_RELAY_URL && init && typeof init.body==='string'){
+          var b=JSON.parse(init.body), w=!!(b.pf||b.proof||b.ct||b.gu||(b.ph&&b.ph.act!=='get')||(b.ps&&['sub','unsub','pr'].indexOf(b.ps.act)>=0));
+          if(w){ quotaToast(); return Promise.resolve(new Response(JSON.stringify({ok:false,error:'Server sedang penuh (kuota harian). Coba lagi nanti.'}),{status:200,headers:{'Content-Type':'application/json'}})); }
+        }
+      }catch(e){}
+      return of.apply(this,arguments);
+    };
+  }catch(e){}
+})();
+window.quotaTest=function(){ quotaLock({code:'resource-exhausted'},true); };
+/* ===== Tombol kembali melayang (bulat, kiri atas) + popup foto galeri ===== */
+function fabMark(){ document.querySelectorAll('.view .btn').forEach(function(b){ if(/^←/.test((b.textContent||'').trim())) b.classList.add('fab-hidden'); }); }
+function fabUpdate(){
+  fabMark();
+  var v=document.querySelector('.view.active'), f=document.getElementById('fabBack'); if(!f) return;
+  var on=!!(v && v.id!=='view-home' && typeof session!=='undefined' && session);
+  f.classList.toggle('on', on); document.body.classList.toggle('fab-on', on);
+}
+function fabBackGo(){
+  var v=document.querySelector('.view.active'); if(!v) return;
+  var b=Array.prototype.find.call(v.querySelectorAll('.btn'),function(x){ return /^←/.test((x.textContent||'').trim()); });
+  if(b) b.click(); else openView('home');
+}
+var LB={items:[],i:0,x:0};
+function lbOpen(items,i){ LB.items=items; LB.i=i; lbShow(); document.getElementById('lightbox').style.display='flex'; }
+function lbShow(){
+  var it=LB.items[LB.i]; if(!it){ lbClose(); return; }
+  document.getElementById('lbImg').src=it.src;
+  document.getElementById('lbCap').textContent=(LB.i+1)+' / '+LB.items.length;
+  document.getElementById('lbPrev').style.display=LB.i>0?'':'none'; document.getElementById('lbNext').style.display=LB.i<LB.items.length-1?'':'none';
+}
+function lbStep(d){ var n=LB.i+d; if(n<0||n>=LB.items.length) return; LB.i=n; lbShow(); }
+function lbClose(){ var l=document.getElementById('lightbox'); if(l) l.style.display='none'; var im=document.getElementById('lbImg'); if(im) im.removeAttribute('src'); }
+function lbSave(){
+  var it=LB.items[LB.i]; if(!it) return;
+  if(it.dl){ var a=document.createElement('a'); a.href=it.dl; a.target='_blank'; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove(); }
+  else if(it.fsid) downloadPhoto(it.fsid);
+}
+function lbDrive(i){
+  var cur=albumList.find(function(a){return a.id===galeriView;}), c=cur&&driveCache[cur.driveFolderId]; if(!c||!c.files) return;
+  lbOpen(c.files.map(function(f){ return {src:driveThumb(f.id,1600), dl:driveDl(f.id)}; }), i);
+}
+function lbFs(id){
+  var l=photosOf(galeriView), i=l.findIndex(function(g){return g.id===id;}); if(i<0) return;
+  lbOpen(l.map(function(g){ return {src:g.fid?driveThumb(g.fid,1600):g.photo, fsid:g.id}; }), i);
+}
+try{
+  document.addEventListener('keydown',function(e){ var l=document.getElementById('lightbox'); if(!l||l.style.display!=='flex') return; if(e.key==='Escape') lbClose(); else if(e.key==='ArrowLeft') lbStep(-1); else if(e.key==='ArrowRight') lbStep(1); });
+  document.addEventListener('touchstart',function(e){ var l=document.getElementById('lightbox'); if(l&&l.style.display==='flex') LB.x=e.touches[0].clientX; },{passive:true});
+  document.addEventListener('touchend',function(e){ var l=document.getElementById('lightbox'); if(!l||l.style.display!=='flex') return; var dx=e.changedTouches[0].clientX-LB.x; if(Math.abs(dx)>60) lbStep(dx<0?1:-1); },{passive:true});
+  document.addEventListener('DOMContentLoaded',function(){ try{ fabUpdate(); }catch(e){} });
+}catch(e){}
 function alertBox(msg){
   let el=document.getElementById('toast');
   if(!el){
@@ -3223,13 +3361,14 @@ async function doLogin(){
   }catch(e){ alertBox((e && e.code==='permission-denied') ? 'Akses ditolak server (perangkat diblokir sementara atau sedang Mode Perbaikan).' : 'Gagal login: '+e.message); }
 }
 function doLogout(){
+  try{ pcClear(); STATS={visitors:{},days:[],at:0}; }catch(e){}
   ktLog('logout',{what:'keluar website'}); ktSessionEnd(); ktStopTokenWatch();
   setTimeout(function(){ try{ ktApplyTheme(); }catch(e){} },0);
   if(kasUnsub){ kasUnsub(); kasUnsub=null; }
   if(rosterUnsub){ rosterUnsub(); rosterUnsub=null; } rosterPii=null;
   if(webUnsub){ webUnsub(); webUnsub=null; }
   if(typeof galleryUnsub!=='undefined' && galleryUnsub){ galleryUnsub(); galleryUnsub=null; }
-  galleryList=[]; albumList=[]; galeriView=null; try{ if(albumUnsub) albumUnsub(); }catch(e){} avatarCache={};
+  galleryList=[]; albumList=[]; galeriView=null; try{ if(albumUnsub) albumUnsub(); }catch(e){} avatarCache={}; avClear();
   try{ if(typeof cmtCleanup==='function') cmtCleanup(); }catch(e){}
   if(waliAnnUnsub){ try{ waliAnnUnsub(); }catch(e){} waliAnnUnsub=null; } waliAnnList=[]; bdayToday=[]; bdayOwn=false;
   session=null;
@@ -3269,7 +3408,7 @@ function enterSite(firstLoginThisSession){
     if(!session || session.roomId!==__room) return;
     subscribeKas(session.roomId);
     subscribeWeb(session.roomId);
-    subscribeGallery(session.roomId);
+    try{ subscribeAlbums(session.roomId); }catch(e){}   // foto galeri baru dimuat saat Galeri dibuka (hemat kuota)
     window.cmtRoomWanted=session.roomId;
     try{ if(typeof subscribeComments==='function') subscribeComments(session.roomId); }catch(e){}
     try{ subscribeWaliAnn(session.roomId); }catch(e){}
@@ -3277,7 +3416,7 @@ function enterSite(firstLoginThisSession){
     try{ badLoad(); }catch(e){}
   });
   setTimeout(registerVisit, 700);
-  setTimeout(function(){ try{ if(isAdmin() && session.absen) fbDb.collection('website').doc(session.roomId).set({adminAbsens:firebase.firestore.FieldValue.arrayUnion(String(session.absen))},{merge:true}).catch(function(){}); }catch(e){} }, 2500);
+  setTimeout(function(){ try{ var ak='kk_adm:'+session.roomId+':'+session.absen, td=new Date().toISOString().slice(0,10); if(isAdmin() && session.absen && localStorage.getItem(ak)!==td){ localStorage.setItem(ak,td); fbDb.collection('website').doc(session.roomId).set({adminAbsens:firebase.firestore.FieldValue.arrayUnion(String(session.absen))},{merge:true}).catch(function(){}); } }catch(e){} }, 2500);
   setTimeout(()=>ktAfterLogin(firstLoginThisSession), 1200);
   if(firstLoginThisSession){ window.cmtFullPending=true; setTimeout(showAnnouncePopup, 1100); }
 }
@@ -3286,7 +3425,7 @@ var __logoKey2='';
 function applyClassLogo(){
   var l=(kasState&&kasState.logo)||''; if(l===__logoKey2) return; __logoKey2=l;
   var r=document.documentElement, g=document.getElementById('gateLogo'), t=document.getElementById('topLogo');
-  if(l){ r.setAttribute('data-logo','1'); if(g) g.src=l; if(t) t.src=l; try{ localStorage.setItem('kas_logo',l); }catch(e){} }
+  if(l){ r.setAttribute('data-logo','1'); [g,t].forEach(function(im){ if(im && !im.__lf){ im.__lf=1; im.addEventListener('error',function(){ if(String(this.src).indexOf('drive.google.com')>=0) this.src=KT_PIG; }); } }); if(g) g.src=l; if(t) t.src=l; try{ localStorage.setItem('kas_logo',l); }catch(e){} }
   else{ r.setAttribute('data-logo','1'); if(g) g.src=KT_PIG; if(t) t.src=KT_PIG; try{ localStorage.removeItem('kas_logo'); }catch(e){} }
 }
 try{ var __c=localStorage.getItem('kas_logo'); if(__c){ document.documentElement.setAttribute('data-logo','1'); var __gl=document.getElementById('gateLogo'); if(__gl) __gl.src=__c; var __tl=document.getElementById('topLogo'); if(__tl) __tl.src=__c; __logoKey2=__c; } }catch(e){}
@@ -3353,7 +3492,7 @@ async function submitChange(kind, data, summary){
 const CHG_SENT_MSG='Perubahan dikirim dan tercatat di riwayat. Otomatis masuk ke data begitu aplikasi admin online (tanpa konfirmasi manual).';
 function stuShort(ab){ if(String(ab)==='W') return 'Guru wali'; let s=(kasState.students||[])[ab-1]; return s?esc(s.short):('absen '+ab); }
 /* ===== Log global admin + staff (kas/{room}/changes, tidak bisa dihapus) ===== */
-let alList=[], alUnsub=null, webLogBase={};
+let alList=[], alUnsub=null, webLogBase={}, AL_N=15, AL_MORE=false;   // log admin: 15 terbaru; 'Muat lebih lama' menambah 15
 const AL_KEYS={announcements:'pengumuman',personalAnnouncements:'pengumuman personal',contacts:'kontak',schedule:'jadwal',scheduleDel:'jadwal',tugas:'tugas',tugasDel:'tugas',tunggakanOverrides:'penyesuaian tunggakan',manualTunggakan:'tunggakan manual'};
 function alWho(){ let nm=(session.absen&&String(session.absen)!=='W')?(((kasState.students||[])[session.absen-1]||{}).short||('absen '+session.absen)):(isWali()?'guru wali':'absen '+(session.absen||'?')); return {label:(isAdmin()?'admin ':'staff ')+nm, name:nm, role:isAdmin()?'Admin':'Staff'}; }
 function alBase(){ Object.keys(AL_KEYS).forEach(k=>{ try{ webLogBase[k]=JSON.stringify(webState[k]||null); }catch(e){} }); }
@@ -3380,7 +3519,7 @@ function alOpen(){
       {id:'a5',src:'web',kind:'aktivitas',summary:'Mengubah pengumuman',status:'applied',by:'staff '+sh(2),actor:{name:sh(2),role:'Staff',absen:'3'},createdAt:n-86400e3}
     ]; renderAdminLog(); return; }
   if(alUnsub) return;
-  alUnsub=fbDb.collection('kas').doc(session.roomId).collection('changes').orderBy('createdAt','desc').limit(300).onSnapshot(snap=>{ alList=snap.docs.map(d=>Object.assign({id:d.id},d.data())); renderAdminLog(); }, ()=>{});
+  alUnsub=fbDb.collection('kas').doc(session.roomId).collection('changes').orderBy('createdAt','desc').limit(AL_N).onSnapshot(snap=>{ alList=snap.docs.map(d=>Object.assign({id:d.id},d.data())); AL_MORE=snap.size>=AL_N; renderAdminLog(); }, ()=>{});
   renderAdminLog();
 }
 function alWhen(t){ try{ return new Date(t).toLocaleString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}).replace(/\./g,':'); }catch(e){ return ''; } }
@@ -3406,8 +3545,9 @@ function renderAdminLog(){
     else if(isAdmin() && !c.voidedAt && (c.kind==='income'||c.kind==='expense') && c.status==='applied' && alEntryExists(c.id)) btn='<button class="btn" style="padding:3px 10px;font-size:12px;color:var(--red);border-color:var(--red);" onclick="alVoid(\''+c.id+'\')">Tolak</button>';
     return '<div class="listrow" style="display:block;padding:6px 0;border-bottom:1px solid var(--line,#ddd);">'+(c.voidedAt?'<s style="opacity:.6;">'+esc(c.summary||'')+'</s>':esc(c.summary||''))
       +'<div class="small"><b style="color:'+col+';">'+st+'</b> · '+who+'</div><div class="small"><b>oleh '+esc(by)+'</b> · '+alWhen(c.createdAt)+'</div>'+notes+(btn?'<div style="margin-top:4px;">'+btn+'</div>':'')+'</div>';
-  }).join('');
+  }).join('')+(AL_MORE?'<div style="text-align:center;margin-top:8px;"><button class="btn" onclick="alMore()">Muat lebih lama</button></div>':'');
 }
+function alMore(){ AL_N+=15; try{ if(alUnsub) alUnsub(); }catch(e){} alUnsub=null; alOpen(); }
 async function alReject(id){   // perubahan yang belum masuk: langsung ditandai ditolak
   if(!isAdmin()||!confirm('Tolak perubahan ini? Data tidak akan diubah. Catatan tetap ada di log.')) return;
   try{ await fbDb.collection('kas').doc(session.roomId).collection('changes').doc(id).update({status:'rejected',appliedAt:Date.now(),note:'Ditolak dari website oleh '+alWho().label}); alertBox('Perubahan ditolak.'); }catch(e){ alertBox('Gagal: '+e.message); }
@@ -3437,21 +3577,68 @@ function pushWeb(){
 /* ---- Galeri & foto profil: disimpan sebagai sub-koleksi terpisah (bukan array dalam satu dokumen),
    supaya tidak kena limit ukuran dokumen & tidak memicu error saat upload foto. ---- */
 let galleryUnsub=null;
-function subscribeGallery(roomId){
-  try{ subscribeAlbums(roomId); }catch(e){}
-  if(galleryUnsub) galleryUnsub();
-  galleryUnsub = fbDb.collection('website').doc(roomId).collection('gallery').orderBy('addedAt','asc').onSnapshot(snap=>{
-    galleryList = snap.docs.map(d=>({id:d.id, ...d.data()})).filter(g=>!g.deleted && g.photo);
-    renderGaleri();
-  }, err=>{ alertBox('Koneksi galeri terputus: '+err.message); });
+/* Galeri dimuat per halaman (12 foto, tiap foto berupa data besar) dan hanya saat Galeri dibuka. "Muat lebih banyak" menambah 12. */
+var GAL={n:12, more:false, cap:36, capped:false, first:[], extra:[], cursor:null, view:null, lastFull:false, busy:false, cache:{}};
+/* Galeri hemat kuota: halaman pertama = 12 foto (pendengar realtime, hanya perubahan yang dihitung). "Muat lebih banyak" membaca HANYA 12 foto berikutnya
+   (kursor startAfter, bukan baca ulang dari awal), maksimal 36 foto per tampilan, dan hasilnya diingat di memori 24 jam (sampai halaman dimuat ulang). */
+function galQuery(view){
+  var col=fbDb.collection('website').doc(session.roomId).collection('gallery');
+  return (view && view!=='all' && view!=='none') ? col.where('albumId','==',view) : col.orderBy('addedAt','desc');
 }
+function galMerge(){
+  var m={}; GAL.first.concat(GAL.extra).forEach(function(g){ m[g.id]=g; });
+  galleryList=Object.keys(m).map(function(k){return m[k];}).filter(function(g){return !g.deleted && g.photo;}).sort(function(x,y){return (x.addedAt||0)-(y.addedAt||0);});
+  GAL.capped = galleryList.length>=GAL.cap;
+  GAL.more = !GAL.capped && GAL.lastFull;
+}
+function galSub(view,reset){
+  if(!session || !session.roomId || session.dev || !fbDb) return;
+  try{ if(galleryUnsub) galleryUnsub(); }catch(e){} galleryUnsub=null;
+  if(reset || GAL.view!==view){
+    var c=GAL.cache[view]; GAL.view=view; GAL.first=[];
+    if(c && Date.now()-c.at<86400000){ GAL.extra=c.extra; GAL.cursor=c.cursor; GAL.lastFull=c.lastFull; } else { GAL.extra=[]; GAL.cursor=null; GAL.lastFull=false; }
+  }
+  var seen=false;
+  galleryUnsub=galQuery(view).limit(GAL.n).onSnapshot(function(snap){
+    GAL.first=snap.docs.map(function(d){ return Object.assign({id:d.id},d.data()); });
+    if(!seen){ seen=true; if(!GAL.extra.length){ GAL.cursor=snap.docs.length?snap.docs[snap.docs.length-1]:null; GAL.lastFull=snap.size>=GAL.n; } }
+    galMerge(); renderGaleri();
+  }, function(err){ if(!quotaIs(err)) alertBox('Koneksi galeri terputus: '+err.message); });
+}
+async function galMore(){
+  if(GAL.busy || !GAL.cursor || GAL.capped || !GAL.more) return;
+  GAL.busy=true;
+  try{
+    var left=Math.max(1,Math.min(12,GAL.cap-galleryList.length));
+    var snap=await galQuery(GAL.view).startAfter(GAL.cursor).limit(left).get();
+    GAL.extra=GAL.extra.concat(snap.docs.map(function(d){ return Object.assign({id:d.id},d.data()); }));
+    if(snap.docs.length) GAL.cursor=snap.docs[snap.docs.length-1];
+    GAL.lastFull=snap.size>=left;
+    GAL.cache[GAL.view]={at:Date.now(), extra:GAL.extra, cursor:GAL.cursor, lastFull:GAL.lastFull};
+    galMerge(); renderGaleri();
+  }catch(e){ if(!quotaIs(e)) alertBox('Gagal memuat foto: '+e.message); }
+  GAL.busy=false;
+}
+function galEnter(v){   // album Google Drive: foto dari Drive, tidak ada pembacaan Firestore sama sekali
+  var al=v&&albumList.find(function(a){return a.id===v;});
+  if(al && al.driveFolderId){ try{ delete driveCache[al.driveFolderId]; }catch(e){} try{ if(galleryUnsub) galleryUnsub(); }catch(e){} galleryUnsub=null; galleryList=[]; GAL.more=false; GAL.capped=false; GAL.first=[]; GAL.extra=[]; return; }
+  galSub(v,true);
+}
+/* Cache foto profil di browser (IndexedDB) selama 24 jam: tidak dibaca ulang dari server tiap buka. Dibersihkan saat keluar. */
+var AV_TTL=86400000;
+function avDb(){ return new Promise(function(res,rej){ try{ var r=indexedDB.open('kk_web',1); r.onupgradeneeded=function(){ r.result.createObjectStore('av'); }; r.onsuccess=function(){ res(r.result); }; r.onerror=function(){ rej(r.error); }; }catch(e){ rej(e); } }); }
+function avGet(k){ return avDb().then(function(db){ return new Promise(function(res,rej){ var q=db.transaction('av','readonly').objectStore('av').get(k); q.onsuccess=function(){ res(q.result); }; q.onerror=function(){ rej(q.error); }; }); }); }
+function avPut(absen,photo){ try{ if(!session||session.dev) return; var k=session.roomId+':'+absen; avDb().then(function(db){ db.transaction('av','readwrite').objectStore('av').put({photo:photo||null,at:Date.now()},k); }).catch(function(){}); }catch(e){} }
+function avClear(){ try{ avDb().then(function(db){ db.transaction('av','readwrite').objectStore('av').clear(); }).catch(function(){}); }catch(e){} }
 async function fetchAvatarFor(absen){
   absen=String(absen);
   if(session.dev) return avatarCache[absen]||null;
   if(absen in avatarCache) return avatarCache[absen];
+  try{ let hit=await avGet(session.roomId+':'+absen); if(hit && Date.now()-hit.at<AV_TTL){ avatarCache[absen]=hit.photo||null; return avatarCache[absen]; } }catch(e){}
   try{
     let doc = await fbDb.collection('website').doc(session.roomId).collection('photos').doc(absen).get();
     avatarCache[absen] = (doc.exists && !doc.data().deleted) ? (doc.data().photo || null) : null;
+    avPut(absen,avatarCache[absen]);
     return avatarCache[absen];
   }catch(e){ return null; }
 }
@@ -3464,13 +3651,13 @@ async function setAvatarFor(absen, dataUrl){
   if(session.dev){ avatarCache[String(absen)]=dataUrl; return true; }
   let r=await relayCall({ph:Object.assign({t:session.token,act:'set',photo:dataUrl},phAuth(absen))});
   if(!r.ok){ alertBox('Gagal menyimpan foto: '+(r.error||'')); return false; }
-  avatarCache[String(absen)]=dataUrl; return true;
+  var u=r.photo||dataUrl; avatarCache[String(absen)]=u; avPut(String(absen),u); return true;
 }
 async function removeAvatarFor(absen){
   if(session.dev){ avatarCache[String(absen)]=null; return true; }
   let r=await relayCall({ph:Object.assign({t:session.token,act:'del'},phAuth(absen))});
   if(!r.ok){ alertBox('Gagal menghapus foto: '+(r.error||'')); return false; }
-  avatarCache[String(absen)]=null; return true;
+  avatarCache[String(absen)]=null; avPut(String(absen),null); return true;
 }
 
 /* ---- Mode developer: data contoh lokal (tanpa Firebase) ---- */
@@ -3526,27 +3713,44 @@ function toggleDevRole(){
 }
 
 /* ---- Pengunjung & rating ---- */
+/* Kunjungan: TIDAK lagi menulis ke dokumen website (yang didengarkan semua siswa). Disimpan di sub-koleksi stats, hanya dibaca admin.
+   stats/visits = jumlah per siswa; stats/d<tanggal> = siapa login hari itu. Dicatat maksimal 1x per siswa per hari per perangkat. */
+var STATS={visitors:{},days:[],at:0};
+function statsRef(){ return fbDb.collection('website').doc(session.roomId).collection('stats'); }
 function registerVisit(){
   if(!session || session.dev) return;
-  let now=new Date();
-  let st=currentStudent();
-  let logEntry={
-    absen: session.absen,
-    name: st.short || ('Absen '+session.absen),
-    date: now.toISOString().slice(0,10),
-    time: now.toTimeString().slice(0,5)
-  };
-  fbDb.collection('website').doc(session.roomId).set({
-    visitors:{[session.absen]:{count:firebase.firestore.FieldValue.increment(1), last:now.toISOString().slice(0,10)}},
-    loginLogs: firebase.firestore.FieldValue.arrayUnion(logEntry)
-  },{merge:true}).catch(()=>{});
+  let now=new Date(), date=now.toISOString().slice(0,10), key='kk_vis:'+session.roomId+':'+session.absen;
+  try{ if(localStorage.getItem(key)===date) return; }catch(e){}
+  let st=currentStudent(), nm=st.short || ('Absen '+session.absen), a=String(session.absen), tm=now.toTimeString().slice(0,5);
+  statsRef().doc('d'+date).set({logs:{[a]:{name:nm, time:tm}}},{merge:true}).then(function(){ try{ localStorage.setItem(key,date); }catch(e){} }).catch(function(){});
+}
+async function statsLoad(force){
+  if(!session || session.dev || !isAdmin() || !fbDb) return;
+  if(!force && STATS.at && Date.now()-STATS.at<86400000) return;   // cache 24 jam (halaman Log Kunjungan selalu memuat ulang)
+  try{
+    let snap=await statsRef().orderBy(firebase.firestore.FieldPath.documentId(),'desc').limit(15).get();
+    STATS.visitors={}; STATS.days=[];
+    snap.docs.forEach(function(d){ let v=d.data()||{};
+      if(d.id==='visits') STATS.visitors=v.visitors||{};
+      else if(/^d\d{4}-\d\d-\d\d$/.test(d.id)) Object.keys(v.logs||{}).forEach(function(a){ let l=v.logs[a]||{}; STATS.days.push({id:d.id,absen:a,name:l.name||('Absen '+a),date:d.id.slice(1),time:l.time||''}); });
+    });
+    STATS.at=Date.now();
+  }catch(e){ if(typeof quotaIs==='function' && quotaIs(e)) return; }
+}
+function visTotals(){   // jumlah lama (di dokumen website) + jumlah baru (stats/visits)
+  let out={}, a=webState.visitors||{}, b=STATS.visitors||{};
+  Object.keys(a).forEach(function(k){ out[k]={count:Number(a[k].count)||0,last:a[k].last||''}; });
+  Object.keys(b).forEach(function(k){ let o=out[k]||{count:0,last:''}; out[k]={count:o.count+(Number(b[k].count)||0), last:(b[k].last||'')>o.last?b[k].last:o.last}; });
+  return out;
+}
+function allLoginLogs(){
+  let l=(webState.loginLogs||[]).concat(STATS.days||[]);
+  return l.slice().sort(function(x,y){ return ((x.date||'')+' '+(x.time||'')).localeCompare((y.date||'')+' '+(y.time||'')); });
 }
 function renderLoginLog(){
-  let vis=webState.visitors||{};
-  let people=Object.keys(vis).length;
-  let visits=Object.values(vis).reduce((a,v)=>a+(Number(v.count)||0),0);
-  document.getElementById('visitorSummary').innerHTML = '<b>'+people+'</b> orang · <b>'+visits+'</b> kali kunjungan tercatat.';
-  let logs=[...(webState.loginLogs||[])].reverse();
+  let all=allLoginLogs(), ppl={}; all.forEach(function(l){ ppl[l.absen]=1; });
+  document.getElementById('visitorSummary').innerHTML = '<b>'+all.length+'</b> login tercatat dari <b>'+Object.keys(ppl).length+'</b> orang (maksimal 15 hari terakhir + catatan lama).';
+  let logs=allLoginLogs().reverse();
   document.getElementById('loginLogList').innerHTML = logs.length ? logs.map(l=>
     `<div class="listrow"><span>${esc(l.name)} (absen ${esc(l.absen)})</span><span class="small">${esc(l.date)} · ${esc(l.time)}</span></div>`
   ).join('') : '<p class="small">Belum ada catatan login.</p>';
@@ -3554,14 +3758,17 @@ function renderLoginLog(){
 function clearLoginLog(){
   if(!isAdmin()) return;
   webState.loginLogs=[];
-  fbDb.collection('website').doc(session.roomId).set({loginLogs:[]},{merge:true})
+  let ids={}; (STATS.days||[]).forEach(function(l){ ids[l.id]=1; }); STATS.days=[];
+  let bt=fbDb.batch(); bt.set(fbDb.collection('website').doc(session.roomId),{loginLogs:[]},{merge:true}); Object.keys(ids).forEach(function(id){ bt.delete(statsRef().doc(id)); });
+  bt.commit()
     .then(()=>{ renderLoginLog(); alertBox('Log kunjungan dibersihkan.'); })
     .catch(e=>alertBox('Gagal membersihkan log: '+e.message));
 }
 function resetVisitorCount(){
   if(!isAdmin()) return;
-  webState.visitors={};
-  fbDb.collection('website').doc(session.roomId).set({visitors:firebase.firestore.FieldValue.delete()},{merge:true})
+  webState.visitors={}; STATS.visitors={};
+  let bt2=fbDb.batch(); bt2.set(fbDb.collection('website').doc(session.roomId),{visitors:firebase.firestore.FieldValue.delete()},{merge:true}); bt2.delete(statsRef().doc('visits'));
+  bt2.commit()
     .then(()=>{ renderLoginLog(); renderFooter(); alertBox('Jumlah kunjungan direset.'); })
     .catch(e=>alertBox('Gagal mereset jumlah kunjungan: '+e.message));
 }
@@ -3607,10 +3814,7 @@ function setRating(n){
 }
 function renderFooter(){
   if(!session) return;
-  let vis=webState.visitors||{};
-  let people=Object.keys(vis).length;
-  let visits=Object.values(vis).reduce((a,v)=>a+(Number(v.count)||0),0);
-  document.getElementById('visitorText').innerHTML='Dikunjungi oleh <b>'+people+'</b> orang'+(visits?' · '+visits+' kali kunjungan':'');
+
   let rt=webState.ratings||{};
   let vals=Object.values(rt).map(Number).filter(v=>v>=1&&v<=5);
   let avg=vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : 0;
@@ -4099,8 +4303,8 @@ function subscribeAlbums(roomId){
     renderGaleri();
   }, err=>{ /* aturan 'albums' belum dipublish: galeri tetap jalan tanpa album */ albumList=[]; renderGaleri(); });
 }
-function galeriBack(){ if(galeriView){ galeriView=null; renderGaleri(); window.scrollTo(0,0); } else openView('home'); }
-function openAlbum(v){ galeriView=v; renderGaleri(); window.scrollTo(0,0); }
+function galeriBack(){ if(galeriView){ galeriView=null; galEnter(null); renderGaleri(); window.scrollTo(0,0); } else openView('home'); }
+function openAlbum(v){ galeriView=v; galEnter(v); renderGaleri(); window.scrollTo(0,0); }
 function photosOf(v){
   if(v==='all') return galleryList;
   if(v==='none') return galleryList.filter(g=>!g.albumId || !albumList.find(a=>a.id===g.albumId));
@@ -4121,7 +4325,7 @@ async function driveApi(path){
 async function driveFolderInfo(fid){ return driveApi('files/'+fid+'?fields=name,mimeType&supportsAllDrives=true'); }
 async function driveList(fid,force){
   var c=driveCache[fid];
-  if(c && !force && Date.now()-c.at<300000) return c;
+  if(c && !force && c.at && Date.now()-c.at<3000) return c;   // tanpa cache jangka panjang: daftar file Drive tidak memakai kuota Firebase, jadi selalu ambil yang terbaru
   if(c && c.loading) return c.loading;
   var p=(async function(){
     var files=[], tok='', pages=0;
@@ -4158,7 +4362,7 @@ function renderGaleri(){
     add.style.display='none';
     document.getElementById('galeriBackBtn').textContent='← Kembali';
     var cards=[];
-    function card(v,name,cover,n){ return '<button class="album-card" onclick="openAlbum(\''+v+'\')">'+(cover?'<img class="cv" loading="lazy" decoding="async" src="'+cover+'">':'<div class="cv ph"><i class="ic" data-ic="image" style="width:34px;height:34px;"></i></div>')+'<div class="al"><b>'+galeriEsc(name)+'</b><small>'+(n==null?'Google Drive':n+' foto')+'</small></div></button>'; }
+    function card(v,name,cover,n){ return '<button class="album-card" onclick="openAlbum(\''+v+'\')">'+(cover?'<img class="cv" loading="lazy" decoding="async" src="'+cover+'">':'<div class="cv ph"><i class="ic" data-ic="image" style="width:34px;height:34px;"></i></div>')+'<div class="al"><b>'+galeriEsc(name)+'</b><small>'+(n==null?'Google Drive':(GAL.more?'Buka album':n+' foto'))+'</small></div></button>'; }
     var all=galleryList;
     if(all.length || !albumList.length) cards.push(card('all','Semua Foto',all.length?all[all.length-1].photo:'',all.length));
     albumList.forEach(function(a){
@@ -4168,6 +4372,7 @@ function renderGaleri(){
     var nn=photosOf('none'); if(nn.length && albumList.length) cards.push(card('none','Tanpa Album',nn[0].photo,nn.length));
     grid.className='album-grid';
     grid.innerHTML=cards.join('');
+    var gm0=document.getElementById('galeriMore'); if(gm0) gm0.innerHTML='';
     return;
   }
   grid.className='gallery-grid';
@@ -4176,14 +4381,15 @@ function renderGaleri(){
   document.getElementById('galeriBackBtn').textContent='← Semua album';
   if(cur && cur.driveFolderId){
     add.style.display='none';
-    bar.innerHTML='<div class="album-head"><a class="btn" target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/'+cur.driveFolderId+'">Buka folder Drive</a>'
+    bar.innerHTML='<a class="btn primary" target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/'+cur.driveFolderId+'" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;box-sizing:border-box;padding:14px 16px;font-size:15px;font-weight:700;margin:0 0 10px;text-decoration:none;"><i class="ic" data-ic="folder"></i> Buka album di Google Drive</a>'
+      +'<div class="album-head">'
       +(adm?'<button class="btn" onclick="openAlbumModal(\''+cur.id+'\')">Ubah</button><button class="btn" onclick="reloadDriveAlbum()">Muat ulang</button><button class="btn" style="color:var(--red);" onclick="deleteAlbum(\''+cur.id+'\')">Hapus album</button>':'')+'</div>'
       +'<p class="small" style="margin:0 0 8px;">Tombol <b>Unduh Asli</b> di tiap foto menyimpan file resolusi penuh dari Drive.'+(isAdmin()?' Tekan ★ untuk menjadikan foto sebagai sampul album.':'')+'</p>';
     var c=driveCache[cur.driveFolderId];
     if(!c || c.loading){ grid.innerHTML='<p class="small">Memuat foto dari Google Drive…</p>'; driveList(cur.driveFolderId).then(function(cc){ syncAlbumName(cur,cc); if(galeriView===cur.id) renderGaleri(); }); return; }
     if(c.err){ grid.innerHTML='<p class="small">Gagal memuat folder Drive: '+galeriEsc(c.err)+'</p>'; return; }
-    grid.innerHTML = c.files.length ? c.files.map(function(f){
-      return '<div class="gphoto"><a href="'+driveThumb(f.id,1600)+'" target="_blank" rel="noopener"><img loading="lazy" decoding="async" src="'+driveThumb(f.id,500)+'" alt=""></a><div class="gbtns">'
+    grid.innerHTML = c.files.length ? c.files.map(function(f,fi){
+      return '<div class="gphoto"><a href="javascript:void(0)" onclick="lbDrive('+fi+')" aria-label="Perbesar foto"><img loading="lazy" decoding="async" src="'+driveThumb(f.id,500)+'" alt=""></a><div class="gbtns">'
         +(isAdmin()?'<button class="btn" onclick="setDriveCover(\''+f.id+'\')" title="Jadikan sampul">'+(cur.coverId===f.id?'★':'☆')+'</button>':'')
         +'</div><a class="gdl" href="'+driveDl(f.id)+'" target="_blank" rel="noopener" title="Unduh file asli resolusi penuh"><i class="ic" data-ic="download"></i> Unduh Asli</a></div>';
     }).join('') : '<p class="small">Folder ini belum berisi foto, atau belum dibagikan ke "Siapa saja yang memiliki link".</p>';
@@ -4191,14 +4397,17 @@ function renderGaleri(){
   }
   bar.innerHTML = (adm && cur) ? '<div class="album-head"><button class="btn" onclick="openAlbumModal(\''+cur.id+'\')">'+(isAdmin()?'Nama &amp; sampul':'Ubah nama')+'</button><button class="btn" style="color:var(--red);" onclick="deleteAlbum(\''+cur.id+'\')">Hapus album</button></div>' : '';
   add.style.display = adm ? 'block' : 'none';
+  try{ document.getElementById('galeriMigBtn').style.display = (isAdmin() && (galeriView==='all'||galeriView==='none')) ? 'block' : 'none'; }catch(e){}
   document.getElementById('galeriAddBtn').textContent = (galeriView==='all'||galeriView==='none') ? '+ Tambah Foto' : '+ Tambah Foto ke album ini';
   var list=photosOf(galeriView);
   grid.innerHTML = list.length ? list.map(function(g){
-    return '<div class="gphoto"><img loading="lazy" decoding="async" src="'+g.photo+'"><div class="gbtns">'
+    return '<div class="gphoto"><img loading="lazy" decoding="async" style="cursor:zoom-in;" onclick="lbFs(\''+g.id+'\')" src="'+g.photo+'"><div class="gbtns">'
       +(adm?'<button class="btn" onclick="openMovePhoto(\''+g.id+'\')" title="Pindah album"><i class="ic" data-ic="folder"></i></button><button class="btn" style="color:var(--red);" onclick="removeGaleri(\''+g.id+'\')" title="Hapus">✕</button>':'')
       +'</div><button class="gdl" onclick="downloadPhoto(\''+g.id+'\')" title="Unduh foto ke perangkat"><i class="ic" data-ic="download"></i> Unduh Foto</button></div>';
   }).join('') : '<p class="small">Belum ada foto di sini.</p>';
+  var gm=document.getElementById('galeriMore'); if(gm) gm.innerHTML = (GAL.more && galeriView!=='none') ? '<button class="btn" onclick="galMore()">Muat foto lebih banyak</button>' : ((GAL.capped && galeriView!=='none') ? '<p class="small" style="text-align:center;">Menampilkan '+GAL.cap+' foto terbaru. Foto lainnya ada di album lain.</p>' : '');
 }
+try{ document.addEventListener('visibilitychange',function(){ if(!document.hidden && typeof galeriView!=='undefined' && galeriView){ var a=albumList.find(function(x){return x.id===galeriView;}); if(a && a.driveFolderId && document.getElementById('galeriGrid')) reloadDriveAlbum(); } }); }catch(e){}
 function reloadDriveAlbum(){ var a=albumList.find(function(x){return x.id===galeriView;}); if(!a) return; delete driveCache[a.driveFolderId]; renderGaleri(); }
 async function setDriveCover(fid){
   if(!isAdmin()||!galeriView){ alertBox('Sampul album hanya bisa diatur Admin.'); return; }
@@ -4217,7 +4426,7 @@ function openAlbumModal(id){
 }
 function albumPickCover(){
   var inp=document.getElementById('albumCoverInput'), f=inp.files&&inp.files[0]; inp.value=''; if(!f) return;
-  compressImage(f,480,0.8).then(function(u){ albumCoverData=u; var pv=document.getElementById('albumCoverPrev'); pv.src=u; pv.style.display='block'; }).catch(function(e){ alertBox(e.message); });
+  compressImage(f,480,0.72,150000).then(function(u){ albumCoverData=u; var pv=document.getElementById('albumCoverPrev'); pv.src=u; pv.style.display='block'; }).catch(function(e){ alertBox(e.message); });
 }
 function albumClearCover(){ albumCoverData=''; var pv=document.getElementById('albumCoverPrev'); pv.style.display='none'; pv.removeAttribute('src'); }
 async function saveAlbum(){
@@ -4233,6 +4442,11 @@ async function saveAlbum(){
   var col=fbDb.collection('website').doc(session.roomId).collection('albums');
   try{
     var data={name:name};
+    if(isAdmin() && albumCoverData && String(albumCoverData).indexOf('data:')===0){
+      var rc=await relayCall({gu:{t:session.token,act:'cover',adm:1,photo:albumCoverData}});
+      if(!rc.ok) throw new Error(rc.error||'sampul gagal diunggah');
+      albumCoverData=rc.url; data.coverFid=rc.fid;
+    }
     if(fid){ data.driveFolderId=fid; data.driveUrl=durl; } else { data.driveFolderId=''; data.driveUrl=''; }
     if(albumEditId){ if(isAdmin()&&albumCoverData!==undefined) data.cover=albumCoverData; await col.doc(albumEditId).set(data,{merge:true}); delete driveCache[fid]; alAct('Mengubah album galeri: '+name); }
     else { if(isAdmin()){ data.cover=albumCoverData||''; data.coverId=''; } data.createdAt=Date.now(); await col.add(data); alAct('Membuat album galeri: '+name); }
@@ -4243,10 +4457,10 @@ async function deleteAlbum(id){
   if(!isStaff()) return;
   if(!confirm('Hapus album ini? Foto di dalamnya tidak dihapus, hanya dipindah ke "Tanpa Album".')) return;
   try{
-    var ps=galleryList.filter(function(g){return g.albumId===id;});
+    var ps=(await fbDb.collection('website').doc(session.roomId).collection('gallery').where('albumId','==',id).get()).docs.map(function(d){ return {id:d.id}; });
     for(var i=0;i<ps.length;i++) await fbDb.collection('website').doc(session.roomId).collection('gallery').doc(ps[i].id).set({albumId:''},{merge:true});
     await fbDb.collection('website').doc(session.roomId).collection('albums').doc(id).delete(); alAct('Menghapus album galeri');
-    galeriView=null; alertBox('Album dihapus.');
+    galeriView=null; galSub(null,true); alertBox('Album dihapus.');
   }catch(e){ alertBox('Gagal menghapus album: '+e.message); }
 }
 function openMovePhoto(id){
@@ -4265,10 +4479,12 @@ function downloadPhoto(id){
   let g=galleryList.find(x=>x.id===id);
   if(!g) return;
   let a=document.createElement('a');
-  a.href=g.photo; a.download='galeri-kelas-'+id+'.jpg';
+  if(g.fid){ a.href=driveDl(g.fid); a.target='_blank'; a.rel='noopener'; }
+  else { a.href=g.photo; a.download='galeri-kelas-'+id+'.jpg'; }
   a.click();
 }
-function compressImage(file, maxDim, quality){
+function compressImage(file, maxDim, quality, lim){
+  lim=lim||700000;
   return new Promise((resolve,reject)=>{
     let reader=new FileReader();
     reader.onerror=()=>reject(new Error('Gagal membaca file foto.'));
@@ -4287,8 +4503,8 @@ function compressImage(file, maxDim, quality){
           return cv.toDataURL('image/jpeg', q);
         };
         let out=render();
-        while(out.length>700000 && tries<6){ tries++; q=Math.max(0.4,q-0.1); dim*=0.8; out=render(); }
-        if(out.length>900000) reject(new Error('Foto terlalu besar, pilih foto lain.'));
+        while(out.length>lim && tries<6){ tries++; q=Math.max(0.4,q-0.1); dim*=0.8; out=render(); }
+        if(out.length>lim*1.3) reject(new Error('Foto terlalu besar, pilih foto lain.'));
         else resolve(out);
       };
       img.src=reader.result;
@@ -4301,24 +4517,37 @@ function addGaleriPhoto(){
   if(!f) return;
   if(session.dev){ alertBox('Mode developer: galeri tidak disimpan online.'); return; }
   alertBox('Memproses foto…');
-  compressImage(f,1280,0.75).then(async dataUrl=>{
+  compressImage(f,1280,0.72,450000).then(async dataUrl=>{
     try{
-      await fbDb.collection('website').doc(session.roomId).collection('gallery').add({
-        photo:dataUrl, addedAt:Date.now(), albumId:(galeriView && galeriView!=='all' && galeriView!=='none') ? galeriView : ''
-      });
-      alertBox('Foto galeri tersimpan.'); alAct('Menambah foto galeri');
+      let r=await relayCall({gu:{t:session.token,act:'add',adm:1,photo:dataUrl,albumId:(galeriView && galeriView!=='all' && galeriView!=='none') ? galeriView : ''}});
+      if(!r.ok){ alertBox('Gagal menyimpan foto: '+(r.error||'')); return; }
+      alertBox('Foto galeri tersimpan di Google Drive.'); alAct('Menambah foto galeri');
     }catch(e){ alertBox('Gagal menyimpan foto: '+e.message); }
   }).catch(e=>alertBox(e.message)).finally(()=>{ document.getElementById('galeriInput').value=''; });
 }
 async function removeGaleri(id){
-  let ref=fbDb.collection('website').doc(session.roomId).collection('gallery').doc(id);
-  try{
-    // 1) tandai terhapus & kosongkan isi foto (membawa token -> lolos aturan "update")
-    await ref.set({deleted:true, photo:''},{merge:true});
-  }catch(e){ alertBox('Gagal menghapus foto: '+e.message); return; }
-  // 2) buang dokumen sisa; kalau aturan terbaru belum dipublish, sisa kecil ini tidak terlihat siapa pun
-  try{ await ref.delete(); }catch(e){}
+  let r; try{ r=await relayCall({gu:{t:session.token,act:'del',adm:1,id:id}}); }catch(e){ r={ok:false,error:e.message}; }
+  if(!r.ok){ alertBox('Gagal menghapus foto: '+(r.error||'')); return; }
   alertBox('Foto dihapus.'); alAct('Menghapus foto galeri');
+}
+// Pindahkan foto lama (base64 di Firestore) ke Google Drive kelas. Hanya Admin; berjalan bertahap dan aman diulang.
+async function migrateFotoDrive(){
+  if(!isAdmin() || session.dev) return;
+  if(!window.confirm('Pindahkan semua foto lama (galeri, foto profil, sampul album) ke Google Drive kelas? Foto di Firestore diganti tautan Drive. Proses beberapa menit, jangan tutup halaman.')) return;
+  await (async function(){
+    let tot=0, left=0;
+    for(const col of ['albums','gallery','photos']){
+      let next='';
+      for(let n=0;n<400;n++){
+        alertBox('Memindahkan foto ('+col+')… '+tot+' selesai');
+        let r; try{ r=await relayCall({gu:{t:session.token,act:'mig',adm:1,col:col,next:next}}); }catch(e){ r={ok:false,error:e.message}; }
+        if(!r.ok){ alertBox('Berhenti: '+(r.error||'gagal')+' ('+tot+' foto sudah dipindah, bisa dilanjutkan lagi).'); return; }
+        tot+=r.moved||0; left+=r.left||0; next=r.next||''; if(!next) break;
+      }
+    }
+    try{ avClear(); }catch(e){}
+    alertBox('Selesai: '+tot+' foto dipindah ke Drive.'+(left?' '+left+' foto gagal dipindah, coba lagi nanti.':''));
+  })();
 }
 
 /* ---- Jadwal ---- */
@@ -4546,12 +4775,12 @@ async function esSaveRole(){
   if(session.dev){ pubCache[abs]=Object.assign({},pubCache[abs]||{},{role:role}); alertBox('Peran disimpan (demo).'); return; }
   let r=await relayCall({ad:{t:session.token,op:'role',absen:abs,role:role}});
   if(!r.ok){ alertBox(r.error||'Gagal menyimpan peran.'); return; }
-  pubCache[abs]=Object.assign({},pubCache[abs]||{},{role:role}); alertBox(role?'Peran disimpan: '+role+'.':'Peran dikosongkan.');
+  pubCache[abs]=Object.assign({},pubCache[abs]||{},{role:role}); pcPut(abs,pubCache[abs]); alertBox(role?'Peran disimpan: '+role+'.':'Peran dikosongkan.');
 }
 async function esResetBio(){
   let abs=String(activeEditAbsen); if(!confirm('Kosongkan bio siswa ini?')) return;
   if(!session.dev){ let r=await relayCall({ad:{t:session.token,op:'resetbio',absen:abs}}); if(!r.ok){ alertBox(r.error||'Gagal mereset bio.'); return; } }
-  bioCache[abs]=''; pubCache[abs]=Object.assign({},pubCache[abs]||{},{text:''}); alertBox('Bio dikosongkan.');
+  bioCache[abs]=''; pubCache[abs]=Object.assign({},pubCache[abs]||{},{text:''}); pcPut(abs,pubCache[abs]); alertBox('Bio dikosongkan.');
 }
 function esUploadPhoto(){
   let f=document.getElementById('esPhotoInput').files[0];
@@ -4843,13 +5072,20 @@ function renderWaliArrears(){
 var bioCache={}, profPrev='home', profAbs='', epPhoto;
 function stuLink(abs,html){ return '<a class="stu-link" onclick="event.stopPropagation();openProfile(\''+abs+'\')">'+html+'</a>'; }
 var pubCache={};
+/* cache profil publik (bio dll) 24 jam di perangkat: hemat bacaan Firestore. Dihapus saat keluar; diperbarui saat bio sendiri diubah. */
+var PC_TTL=86400000;
+function pcKey(abs){ return 'kk_pub:'+(session&&session.roomId)+':'+abs; }
+function pcGet(abs){ try{ var o=JSON.parse(localStorage.getItem(pcKey(abs))||'null'); if(o && o.at && Date.now()-o.at<PC_TTL && o.d) return o.d; }catch(e){} return null; }
+function pcPut(abs,d){ try{ localStorage.setItem(pcKey(abs),JSON.stringify({at:Date.now(),d:d||{}})); }catch(e){} }
+function pcClear(){ try{ for(var i=localStorage.length-1;i>=0;i--){ var k=localStorage.key(i); if(k && k.indexOf('kk_pub:')===0) localStorage.removeItem(k); } }catch(e){} }
 async function fetchPubFor(abs){
   abs=String(abs);
   if(abs in pubCache) return pubCache[abs];
   if(session.dev) return {};
+  var pc=pcGet(abs); if(pc){ pubCache[abs]=pc; bioCache[abs]=String(pc.text||''); return pc; }
   try{
     let d=await fbDb.collection('website').doc(session.roomId).collection('bio').doc(abs).get();
-    pubCache[abs]=d.exists?d.data():{}; bioCache[abs]=String(pubCache[abs].text||''); return pubCache[abs];
+    pubCache[abs]=d.exists?d.data():{}; bioCache[abs]=String(pubCache[abs].text||''); pcPut(abs,pubCache[abs]); return pubCache[abs];
   }catch(e){ return {}; }
 }
 async function fetchBioFor(abs){
@@ -4969,7 +5205,7 @@ async function lapAct(i,act){
   if(act==='foto'||act==='bio'){
     let o=await relayCall({ad:{t:session.token,op:act==='foto'?'delphoto':'resetbio',absen:String(r.target)}});
     if(!o.ok){ alertBox(o.error||'Gagal.'); return; }
-    if(act==='foto') avatarCache[String(r.target)]=null; else { bioCache[String(r.target)]=''; if(pubCache[String(r.target)]) pubCache[String(r.target)].text=''; }
+    if(act==='foto'){ avatarCache[String(r.target)]=null; avPut(String(r.target),null); } else { bioCache[String(r.target)]=''; if(pubCache[String(r.target)]) pubCache[String(r.target)].text=''; }
   }
   try{ await fbDb.collection('website').doc(session.roomId).collection('reports').doc(r.id).delete(); }catch(e){}
   renderLapProfilList();
@@ -5116,7 +5352,7 @@ async function epSave(){
     let s=(kasState.students||[])[idx]; if(s){ s.short=r.nick; if(s.auto==='short') delete s.auto; }
     session.me=session.me||{}; if(r.bd) session.me.bd=r.bd; if(r.by) session.me.by=r.by;
     bioCache[abs]=r.bio||'';
-    pubCache[abs]=Object.assign({},pubCache[abs]||{},{text:r.bio||'',bd:r.hb?'':(r.bd||session.me.bd||''),by:r.hb?0:(r.by||session.me.by||0),hob:r.hob||[],hk:r.hk?1:0,hb:r.hb?1:0});
+    pubCache[abs]=Object.assign({},pubCache[abs]||{},{text:r.bio||'',bd:r.hb?'':(r.bd||session.me.bd||''),by:r.hb?0:(r.by||session.me.by||0),hob:r.hob||[],hk:r.hk?1:0,hb:r.hb?1:0}); pcPut(abs,pubCache[abs]);
     try{ saveSession(!!localStorage.getItem(SESSION_KEY)); }catch(e){}
     renderAll(); if(!phOk){ return; } alertBox('Profil tersimpan. Perubahan nama panggilan dan tanggal lahir sudah diteruskan ke seluruh data.'); openProfile(abs);
   }finally{ btn.disabled=false; }
@@ -5124,18 +5360,20 @@ async function epSave(){
 function openView(id){
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   document.getElementById('view-'+id).classList.add('active');
-  if(id==='profilsiswa'){ renderProfilSiswa(); ktView('Profil siswa'); }
+  if(id==='profilsiswa'){ renderProfilSiswa(); }
   if(id==='editprofil') renderEditProfil();
-  if(id==='galeri') renderGaleri();
+  if(id==='galeri'){ galEnter(galeriView); renderGaleri(); }
   if(id==='badwords') badOpen();
   if(id==='jadwal') renderJadwal();
   if(id==='kontak') renderKontak();
-  if(id==='kegiatan'){ renderKegiatanWeb(); ktView('Kas Kegiatan'); }
+  if(id==='kegiatan'){ renderKegiatanWeb(); }
   if(id==='tunggakanwali' && !isWali()){ document.getElementById('view-home').classList.add('active'); document.getElementById('view-tunggakanwali').classList.remove('active'); return; }
   if(id==='tunggakanwali'){ renderWaliArrears(); ktView('Daftar tunggakan (wali)'); }
   if(id==='datakas'){ renderDataKas(); ktView('Data Kas (keuangan)'); }
   if(id==='kelolaanggotaview'){ renderMemberEditList(); ktView('Daftar siswa (NISN, NIS & tanggal lahir)'); }
   if(id==='komentar'){ try{ cmtOnOpenPage(); }catch(e){} }
+  try{ fabUpdate(); }catch(e){}
+  try{ if(QL.on) quotaBar(); }catch(e){}
   window.scrollTo(0,0);
 }
 function toggleAdminMenu(open){ document.getElementById('modal-adminmenu').classList.toggle('open', open); }
@@ -5145,9 +5383,9 @@ function openModal(id){
   if(id==='editkontak') renderKontakEditList();
   if(id==='lihatlaporan') renderLaporanList();
   if(id==='laprofillist') renderLapProfilList();
-  if(id==='loginlog') renderLoginLog();
+  if(id==='loginlog'){ renderLoginLog(); statsLoad(true).then(renderLoginLog); }
   if(id==='adminlog') alOpen();
-  if(id==='arrears'){ renderArrearsModal(); ktView('Daftar tunggakan siswa'); }
+  if(id==='arrears'){ renderArrearsModal(); }
   if(id==='rotate') rotReset();
   if(id==='themeclass') renderThemeSwatches();
   if(id==='activetokens') openActiveTokens();
@@ -5358,10 +5596,11 @@ function cmtToast(c){
 function cmtToastGo(){ var el=document.getElementById('cmtToast'); if(el) el.classList.remove('open'); cmtOpenPage(); }
 
 /* ---- langganan data ---- */
+var CMT_MAX=20;   // hanya 20 komentar terbaru yang disimpan dan dimuat
 function subscribeComments(roomId){
   if(cmtUnsub){ try{ cmtUnsub(); }catch(e){} cmtUnsub=null; }
   cmtLoaded=false; cmtErr='';
-  cmtUnsub=fbDb.collection('website').doc(roomId).collection('comments').orderBy('ts','desc').limit(300).onSnapshot(function(snap){
+  cmtUnsub=fbDb.collection('website').doc(roomId).collection('comments').orderBy('ts','desc').limit(CMT_MAX).onSnapshot(function(snap){
     var first=!cmtLoaded;
     cmtList=snap.docs.map(function(d){ return Object.assign({id:d.id}, d.data({serverTimestamps:'estimate'})); });
     cmtLoaded=true; cmtErr='';
@@ -5459,7 +5698,7 @@ function renderComments(){
 }
 function cmtMore(){ cmtShown+=30; renderComments(); }
 function cmtOpenPage(){ openView('komentar'); }
-function cmtOnOpenPage(){ cmtShown=30; cmtMarkSeen(); renderComments(); try{ ktView('Komentar'); }catch(e){} }
+function cmtOnOpenPage(){ cmtShown=30; cmtMarkSeen(); renderComments(); }
 
 /* ---- kolom tulis ---- */
 function cmtComposerHtml(p){
@@ -5538,6 +5777,7 @@ async function cmtSend(p){
   try{
     try{ await ktRegisterMember(); }catch(e){}
     await fbDb.collection('website').doc(session.roomId).collection('comments').add(doc);
+    try{ if(!session.dev && (cmtList||[]).length>=CMT_MAX && Math.random()<0.125) relayCall({ct:{t:session.token}}); }catch(e){}   // Worker membuang komentar terlama bila lebih dari 20
     try{
       if(!doc.isAdmin){
         var adm=(webState.adminAbsens||[]).map(String), toAdm=[];
