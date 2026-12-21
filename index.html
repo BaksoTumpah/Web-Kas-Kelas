@@ -775,6 +775,28 @@ body.is-wali .tugas-sec, body.is-wali #tunggakanCard, body.is-wali #tugasHomeCar
 .tw-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline;}
 .tw-det{display:none;margin-top:6px;font-size:12.5px;opacity:.85;line-height:1.5;}
 .tw-row.open .tw-det{display:block;}
+
+/* Jadwal rata: kolom jam tetap, mapel rata kiri */
+.jrow{display:grid;grid-template-columns:112px 1fr;gap:12px;align-items:start;padding:10px var(--s2);border-bottom:1px solid var(--line);}
+.jrow:last-child{border-bottom:none;}
+.jjam{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap;color:var(--sub);}
+.jmp{min-width:0;text-align:left;overflow-wrap:anywhere;}
+.jbreak{opacity:.65;font-style:italic;padding-top:6px;padding-bottom:6px;}
+.jcard>b{display:block;margin-bottom:4px;}
+/* Layar lebar (laptop / PC): konten melebar mengikuti layar, tidak lagi selebar HP */
+@media (min-width:860px){
+  .wrap{max-width:1040px;padding-left:28px;padding-right:28px;}
+  .sitefooter{max-width:1040px;}
+  .bnav{max-width:640px;}
+  .topbar{padding-left:max(16px,calc((100% - 1040px)/2 + 28px));padding-right:max(16px,calc((100% - 1040px)/2 + 28px));}
+  #jadwalBox,#tugasBox{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px;align-items:start;}
+  #jadwalBox .card,#tugasBox .card{margin-bottom:0;}
+  .dv-body{max-width:900px;}
+}
+@media (min-width:1360px){
+  .wrap{max-width:1240px;} .sitefooter{max-width:1240px;}
+  .topbar{padding-left:max(16px,calc((100% - 1240px)/2 + 28px));padding-right:max(16px,calc((100% - 1240px)/2 + 28px));}
+}
 </style>
 </head>
 <body>
@@ -3371,7 +3393,7 @@ function doLogout(){
   if(rosterUnsub){ rosterUnsub(); rosterUnsub=null; } rosterPii=null;
   if(webUnsub){ webUnsub(); webUnsub=null; }
   if(typeof galleryUnsub!=='undefined' && galleryUnsub){ galleryUnsub(); galleryUnsub=null; }
-  galleryList=[]; albumList=[]; galeriView=null; try{ if(albumUnsub) albumUnsub(); }catch(e){} avatarCache={}; avClear();
+  galleryList=[]; albumList=[]; galeriView=null; try{ if(albumUnsub) albumUnsub(); }catch(e){} albumUnsub=null; avatarCache={}; avClear();
   try{ if(typeof cmtCleanup==='function') cmtCleanup(); }catch(e){}
   if(waliAnnUnsub){ try{ waliAnnUnsub(); }catch(e){} waliAnnUnsub=null; } waliAnnList=[]; bdayToday=[]; bdayOwn=false;
   session=null;
@@ -3411,7 +3433,7 @@ function enterSite(firstLoginThisSession){
     if(!session || session.roomId!==__room) return;
     subscribeKas(session.roomId);
     subscribeWeb(session.roomId);
-    try{ subscribeAlbums(session.roomId); }catch(e){}   // foto galeri baru dimuat saat Galeri dibuka (hemat kuota)
+    // album (sampai 60 dokumen) baru dimuat saat tab Galeri dibuka, lihat openView('galeri') (hemat kuota)
     window.cmtRoomWanted=session.roomId;
     try{ if(typeof subscribeComments==='function') subscribeComments(session.roomId); }catch(e){}
     try{ subscribeWaliAnn(session.roomId); }catch(e){}
@@ -3465,7 +3487,7 @@ function subscribeWeb(roomId){
   webUnsub = fbDb.collection('website').doc(roomId).onSnapshot(snap=>{
     if(webDirty) return; // ada perubahan lokal yang belum terkirim: jangan ditimpa; snapshot baru datang setelah tersimpan
     if(snap.exists){
-      let d=snap.data();
+      let d=snap.data(); SCFG=d.schedCfg||null;
       webState = {
         profiles: d.profiles||{}, announcements: d.announcements||[], personalAnnouncements: d.personalAnnouncements||[],
         contacts: d.contacts||[], schedule: d.schedule||{}, scheduleDel: d.scheduleDel||{}, tugas: d.tugas||[], tugasDel: d.tugasDel||{}, reports: d.reports||[], tunggakanOverrides: d.tunggakanOverrides||{},
@@ -4362,6 +4384,7 @@ function renderGaleri(){
   if(!galeriView){
     title.textContent='Galeri Bersama';
     bar.innerHTML = adm ? '<div class="album-head"><button class="btn primary" onclick="openAlbumModal()">+ Album Baru</button></div>' : '';
+    if(isAdmin()) bar.innerHTML += '<button class="btn" style="width:100%;margin-top:6px;" onclick="migrateFotoDrive()">Pindahkan foto lama ke Google Drive</button>';
     add.style.display='none';
     document.getElementById('galeriBackBtn').textContent='← Kembali';
     var cards=[];
@@ -4400,7 +4423,7 @@ function renderGaleri(){
   }
   bar.innerHTML = (adm && cur) ? '<div class="album-head"><button class="btn" onclick="openAlbumModal(\''+cur.id+'\')">'+(isAdmin()?'Nama &amp; sampul':'Ubah nama')+'</button><button class="btn" style="color:var(--red);" onclick="deleteAlbum(\''+cur.id+'\')">Hapus album</button></div>' : '';
   add.style.display = adm ? 'block' : 'none';
-  try{ document.getElementById('galeriMigBtn').style.display = (isAdmin() && (galeriView==='all'||galeriView==='none')) ? 'block' : 'none'; }catch(e){}
+  try{ document.getElementById('galeriMigBtn').style.display = isAdmin() ? 'block' : 'none'; }catch(e){}
   document.getElementById('galeriAddBtn').textContent = (galeriView==='all'||galeriView==='none') ? '+ Tambah Foto' : '+ Tambah Foto ke album ini';
   var list=photosOf(galeriView);
   grid.innerHTML = list.length ? list.map(function(g){
@@ -4556,24 +4579,37 @@ async function migrateFotoDrive(){
 }
 
 /* ---- Jadwal ---- */
-/* 1 jam pelajaran = 40 menit (Senin-Kamis, Sabtu), 30 menit (Jumat). */
-function jpLen(h){ return h==='Jumat'?30:40; }
-function jamMenit(jam){ let m=/(\d{1,2})[:.](\d{2})\s*[-–—]\s*(\d{1,2})[:.](\d{2})/.exec(String(jam||'')); if(!m) return 0; let d=(+m[3]*60+ +m[4])-(+m[1]*60+ +m[2]); return d>0?d:0; }
-function jpKet(h,j){   // keterangan "80 menit · 2 JP" untuk satu mapel
-  let mnt=jamMenit(j.jam), jp=Number(j.jp)>0?Number(j.jp):0, L=jpLen(h), t=[];
+let SCFG=null;   // pengaturan jadwal dari aplikasi Tugas: {jm:{Hari:menit/JP}, br:[{s,e,n,d:[Hari]}]}
+/* 1 JP: menit diatur di aplikasi Tugas (Pengaturan jadwal). Bila belum diatur: 40 menit, Jumat 30 menit. */
+function jpLen(h){ let v=SCFG&&SCFG.jm&&Number(SCFG.jm[h]); return v>=5&&v<=180?v:(h==='Jumat'?30:40); }
+function hmMin(t){ let m=/^(\d{1,2})[:.](\d{2})$/.exec(String(t||'').trim()); return m?(+m[1]*60+ +m[2]):-1; }
+function minHm(m){ return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); }
+function jamRange(jam){ let m=/(\d{1,2})[:.](\d{2})\s*[-–—]\s*(\d{1,2})[:.](\d{2})/.exec(String(jam||'')); return m?[+m[1]*60+ +m[2], +m[3]*60+ +m[4]]:null; }
+function brFor(h){ return ((SCFG&&SCFG.br)||[]).filter(b=>!(b.d&&b.d.length)||b.d.indexOf(h)>=0).map(b=>({s:hmMin(b.s),e:hmMin(b.e),n:b.n||'Istirahat'})).filter(b=>b.s>=0&&b.e>b.s).sort((a,b)=>a.s-b.s); }
+function jamSegs(h,jam){ let r=jamRange(jam); if(!r||r[1]<=r[0]) return []; let cur=r[0], out=[]; brFor(h).forEach(b=>{ if(b.e<=cur||b.s>=r[1]) return; if(b.s>cur) out.push([cur,b.s]); cur=Math.max(cur,b.e); }); if(cur<r[1]) out.push([cur,r[1]]); return out; }
+function jpNum(x){ x=Math.round(x*100)/100; return String(x).replace('.',','); }
+function jpKet(h,j){   // keterangan "120 menit · 3 JP (1 + 2 JP, istirahat 12:00–12:30)"; menit = waktu belajar tanpa istirahat
+  let L=jpLen(h), segs=jamSegs(h,j.jam), mnt=segs.reduce((a,x)=>a+x[1]-x[0],0), jp=Number(j.jp)>0?Number(j.jp):0, t=[];
   if(!mnt&&jp) mnt=jp*L;
   if(mnt) t.push(mnt+' menit');
-  if(jp) t.push(jp+' JP'); else if(mnt){ let x=Math.round(mnt/L*10)/10; t.push((Number.isInteger(x)?'':'≈')+String(x).replace('.',',')+' JP'); }
-  return t.join(' · ');
+  if(jp) t.push(jp+' JP'); else if(mnt){ let x=mnt/L; t.push((Math.abs(x-Math.round(x))<0.05?'':'≈')+jpNum(x)+' JP'); }
+  let r=jamRange(j.jam), s=t.join(' · ');
+  if(segs.length>1){ let ib=brFor(h).filter(b=>r&&b.s>r[0]&&b.e<r[1]).map(b=>minHm(b.s)+'–'+minHm(b.e)).join(', '); s+=' ('+segs.map(x=>jpNum((x[1]-x[0])/L)).join(' + ')+' JP'+(ib?', istirahat '+ib:'')+')'; }
+  return s;
 }
-function nsHashId(str){ let h=2166136261; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619); } return 1e15+(h>>>0)*1e6+(str.length%1000); }   // sama dengan Worker (id stabil untuk jadwal lama)
-function nsNewId(){ return Date.now()*1000+Math.floor(Math.random()*1000); }
 function renderJadwal(){
   let html='';
   HARI.concat((webState.schedule.Minggu||[]).length?['Minggu']:[]).forEach(h=>{
     let list=(webState.schedule[h]||[]).slice().sort((a,b)=>String(a.jam).localeCompare(String(b.jam)));
-    html += `<div class="card"><b>${h}</b>`;
-    html += list.length ? list.map(j=>`<div class="listrow"><span>${esc(j.jam)}</span><span>${esc(j.mapel)}${j.ruang?` <span class="small">· ${esc(j.ruang)}</span>`:''}${jpKet(h,j)?`<div class="small">${esc(jpKet(h,j))}</div>`:''}</span></div>`).join('') : '<div class="small">Tidak ada jadwal.</div>';
+    let rows=list.map(j=>({t:(jamRange(j.jam)||[9999])[0],j:j}));
+    if(list.length) brFor(h).forEach(b=>{ if(!list.some(j=>{ let r=jamRange(j.jam); return r&&b.s>r[0]&&b.e<r[1]; })) rows.push({t:b.s,b:b}); });   // istirahat di tengah pelajaran cukup ditulis di keterangan pelajaran itu
+    rows.sort((a,b)=>a.t-b.t);
+    html += `<div class="card jcard"><b>${h}</b>`;
+    html += list.length ? rows.map(r=>{
+      if(r.b) return `<div class="jrow jbreak"><span class="jjam">${minHm(r.b.s)}–${minHm(r.b.e)}</span><div class="jmp">☕ ${esc(r.b.n)}</div></div>`;
+      let j=r.j, k=jpKet(h,j);
+      return `<div class="jrow"><span class="jjam">${esc(j.jam)}</span><div class="jmp"><b>${esc(j.mapel)}</b>${j.ruang?` <span class="small">· ${esc(j.ruang)}</span>`:''}${k?`<div class="small">${esc(k)}</div>`:''}</div></div>`;
+    }).join('') : '<div class="small">Tidak ada jadwal.</div>';
     html += `</div>`;
   });
   document.getElementById('jadwalBox').innerHTML = html;
@@ -5236,7 +5272,45 @@ async function badLoad(){
 function badRef(){ return fbDb.collection('website').doc(session.roomId).collection('cfg').doc('bad'); }
 function badOk(){ if(session.dev){ alertBox('Mode developer tidak menyimpan daftar kata.'); return false; } return true; }
 function badOpen(){ badRender(); document.getElementById('badTestInput').value=''; document.getElementById('badTestRes').textContent=''; }
-function kasarTolak(){ for(var i=0;i<arguments.length;i++){ if(kasar(arguments[i])){ alertBox('Tulisan mengandung kata tidak pantas. Ganti dulu ya.'); return true; } } return false; }
+/* ---- Kata terlarang: peringatan 1-2, ke-3 berturut-turut = blokir 30 menit (disimpan di perangkat per siswa; Admin/Admin Kelas/Wali dikecualikan) ---- */
+var KK_BLOCK_MS=30*60*1000, KK_STRIKES=3;
+function kkKey(p){ return 'kk_'+p+':'+(session?session.roomId:'')+':'+(session?session.absen:''); }
+function kkGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function kkSet(k,v){ try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k,String(v)); }catch(e){} }
+function kkExempt(){ return !session || session.dev || isStaff() || isWali(); }
+function kkBlockedUntil(){ if(kkExempt()) return 0; var u=parseInt(kkGet(kkKey('bl')))||0; if(u && u<=Date.now()){ kkSet(kkKey('bl'),null); u=0; } return u; }
+function kkPop(title,html,btn){
+  var old=document.getElementById('kkPop'); if(old) old.remove();
+  var d=document.createElement('div'); d.id='kkPop'; d.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:18px;';
+  d.innerHTML='<div class="card" style="max-width:380px;width:100%;margin:0;text-align:center;"><div style="font-size:34px;line-height:1.1;">⚠️</div><h3 style="margin:8px 0;">'+title+'</h3><div style="line-height:1.55;margin-bottom:14px;">'+html+'</div><button class="btn primary" style="width:100%;" onclick="document.getElementById(\'kkPop\').remove()">'+(btn||'Mengerti')+'</button></div>';
+  document.body.appendChild(d);
+}
+function kkMmss(ms){ var t=Math.max(0,Math.ceil(ms/1000)); return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'); }
+function kkShowBlock(){
+  var u=kkBlockedUntil(); if(!u){ var o=document.getElementById('kkBlock'); if(o) o.remove(); return; }
+  var o=document.getElementById('kkBlock');
+  if(!o){
+    try{ renderTunggakan(); }catch(e){}
+    var arr=''; try{ arr=document.getElementById('tunggakanBox').innerHTML; }catch(e){}
+    o=document.createElement('div'); o.id='kkBlock'; o.style.cssText='position:fixed;inset:0;z-index:2147483000;background:var(--bg);overflow:auto;padding:20px 16px;';
+    o.innerHTML='<div style="max-width:560px;margin:0 auto;"><div class="card" style="text-align:center;"><div style="font-size:38px;">⛔</div><h2 style="margin:6px 0;">Akses diblokir sementara</h2><p style="line-height:1.55;">Kamu mencoba memakai kata tidak pantas sebanyak 3 kali berturut-turut. Komentar, galeri, lapor admin, dan fitur lainnya dikunci selama 30 menit.</p><div style="font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;" id="kkBlockLeft"></div><div class="small">Sisa waktu blokir</div></div><div class="card"><div class="small" style="margin-bottom:6px;">TUNGGAKAN KAS KAMU (hanya ini yang bisa dilihat selama blokir)</div><div>'+arr+'</div></div></div>';
+    document.body.appendChild(o);
+  }
+  var l=document.getElementById('kkBlockLeft'); if(l) l.textContent=kkMmss(u-Date.now());
+}
+setInterval(function(){ try{ if(session) kkShowBlock(); else { var o=document.getElementById('kkBlock'); if(o) o.remove(); } }catch(e){} },1000);
+function kasarTolak(){
+  var hit=false, any=false;
+  for(var i=0;i<arguments.length;i++){ if(String(arguments[i]||'').trim()) any=true; if(kasar(arguments[i])){ hit=true; break; } }
+  if(kkExempt()){ if(hit){ alertBox('Tulisan mengandung kata tidak pantas. Ganti dulu ya.'); return true; } return false; }
+  if(kkBlockedUntil()){ kkShowBlock(); return true; }
+  if(!hit){ if(any) kkSet(kkKey('st'),null); return false; }   // tulisan bersih menghentikan hitungan "berturut-turut"
+  var n=(parseInt(kkGet(kkKey('st')))||0)+1;
+  if(n>=KK_STRIKES){ kkSet(kkKey('st'),null); kkSet(kkKey('bl'),Date.now()+KK_BLOCK_MS); var p=document.getElementById('kkPop'); if(p) p.remove(); kkShowBlock(); return true; }
+  kkSet(kkKey('st'),n);
+  kkPop('Peringatan '+n+' dari '+KK_STRIKES,'Tulisanmu mengandung <b>kata tidak pantas</b>. Ganti dulu ya.<br>Kalau terus mencoba sampai '+KK_STRIKES+' kali berturut-turut, akses komentar, galeri, lapor admin, dan fitur lain akan <b>diblokir 30 menit</b>.');
+  return true;
+}
 /* ---- Laporan bio/foto ---- */
 var lapTarget='';
 function openLapProfil(){
@@ -5430,7 +5504,7 @@ function openView(id){
   document.getElementById('view-'+id).classList.add('active');
   if(id==='profilsiswa'){ renderProfilSiswa(); }
   if(id==='editprofil') renderEditProfil();
-  if(id==='galeri'){ galEnter(galeriView); renderGaleri(); }
+  if(id==='galeri'){ try{ if(!albumUnsub && session && !session.dev) subscribeAlbums(session.roomId); }catch(e){} galEnter(galeriView); renderGaleri(); }
   if(id==='badwords') badOpen();
   if(id==='jadwal') renderJadwal();
   if(id==='kontak') renderKontak();
@@ -5836,6 +5910,7 @@ async function cmtSend(p){
   if(!text){ alertBox('Tulis komentar dulu.'); return; }
   if(kasarTolak(text)) return;
   if(Date.now()-cmtLastSend<2500){ alertBox('Tunggu sebentar sebelum mengirim lagi.'); return; }
+  if(!isStaff()){ var cdL=(parseInt(kkGet(kkKey('cm')))||0)+120000-Date.now(); if(cdL>0){ kkPop('Tunggu dulu ya','Komentar berikutnya baru bisa dikirim <b>'+kkMmss(cdL)+'</b> lagi (jeda 2 menit antar komentar agar tidak spam).','OK'); return; } }
   var uid=cmtUid(); if(!uid){ alertBox('Belum terhubung ke server.'); return; }
   var st=currentStudent(), me=cmtMe();
   var doc={uid:uid, absen:me, name:String(st.short||('Absen '+me)).slice(0,40), text:text.slice(0,500), ts:firebase.firestore.FieldValue.serverTimestamp(), isAdmin:!!isAdmin()};
@@ -5854,6 +5929,7 @@ async function cmtSend(p){
         if(toAdm.length) tgSend(''+doc.name+' '+toAdm.join(' dan ')+'\n"'+text.slice(0,300)+'"\n'+tgWhen(), session.roomId);
       }
     }catch(e){}
+    if(!isStaff()) kkSet(kkKey('cm'),Date.now());
     ta.value=''; cmtReply=null; cmtInput(p); cmtRenderReplyBars();
   }catch(e){
     cmtLastSend=0;
