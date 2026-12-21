@@ -505,6 +505,8 @@ button.btn.primary.gate-btn::after{content:"→";font-weight:500;transition:tran
 .dv-table td,.dv-table th{border-bottom:1px solid var(--line);padding:8px 8px;text-align:left;white-space:nowrap;}
 .dv-table th{color:var(--sub);}
 .dv-table td.c,.dv-table th.c{text-align:center;}
+.dv-table th.hol{background:#e5192b;color:#fff;font-weight:800;}
+.dv-table td.hol{background-color:rgba(229,25,43,.12);background-image:linear-gradient(90deg,transparent calc(50% - 1.5px),#e5192b calc(50% - 1.5px),#e5192b calc(50% + 1.5px),transparent calc(50% + 1.5px));}
 .dv-modal{display:none;position:fixed;inset:0;z-index:950;background:var(--scrim);align-items:center;justify-content:center;padding:var(--s6);overflow-y:auto;}
 .dv-modal.open{display:flex;animation:fadeIn .22s ease;}
 .dv-box{background:var(--card);color:var(--text);border-radius:var(--r-xl);padding:26px var(--s6);width:100%;max-width:400px;margin:auto;box-shadow:var(--shadow-3);animation:popIn .34s var(--ease);}
@@ -1107,13 +1109,13 @@ body.is-wali .tugas-sec, body.is-wali #tunggakanCard, body.is-wali #tugasHomeCar
     <p class="small" style="margin-bottom:6px;">+ Tambah Tunggakan di Tanggal (mengembalikan yang sudah dilunasi, atau menandai belum bayar pada tanggal tertentu)</p>
     <div id="clearedChips"></div>
     <label>Tanggal</label><input type="date" id="atDate" onchange="prefillAtAmount()">
-    <label>Jumlah tunggakan (Rp)</label><input type="number" id="atAmount" inputmode="numeric" min="0" placeholder="Terisi otomatis sesuai nominal tanggal itu">
+    <label>Jumlah tunggakan (Rp)</label><input type="text" data-rp id="atAmount" inputmode="numeric" autocomplete="off" placeholder="Terisi otomatis sesuai nominal tanggal itu">
     <div class="mrow"><button class="btn primary" style="width:100%;" onclick="addTunggakanAtDate()">Tambah Tunggakan</button></div>
   </div>
   <div class="card" style="margin-top:10px;">
     <p class="small" style="margin-bottom:6px;">+ Tambah Tunggakan Manual (untuk alasan di luar centang kas, misal denda/pinjaman)</p>
     <label>Tanggal</label><input type="date" id="mtDate">
-    <label>Jumlah tunggakan (Rp)</label><input type="number" id="mtAmount" inputmode="numeric" min="1" placeholder="Contoh: 5000 (angka saja, tanpa titik)">
+    <label>Jumlah tunggakan (Rp)</label><input type="text" data-rp id="mtAmount" inputmode="numeric" autocomplete="off" placeholder="Contoh: 5.000">
     <label>Keterangan</label><input type="text" id="mtNote" placeholder="Contoh: Ganti alat tulis hilang">
     <div class="mrow"><button class="btn primary" style="width:100%;" onclick="addManualTunggakan()">Tambah</button></div>
   </div>
@@ -1259,11 +1261,11 @@ body.is-wali .tugas-sec, body.is-wali #tunggakanCard, body.is-wali #tugasHomeCar
   </div>
   <label>Tanggal</label><input type="date" id="kasEntryDate">
   <label id="kasEntryNameLabel">Nama / Sumber</label><input type="text" id="kasEntryName" placeholder="Contoh: Sisa uang study tour">
-  <label>Jumlah (Rp)</label><input type="number" id="kasEntryAmount" inputmode="numeric" min="1" placeholder="Contoh: 20000 (angka saja, tanpa titik)">
+  <label>Jumlah (Rp)</label><input type="text" data-rp id="kasEntryAmount" inputmode="numeric" autocomplete="off" placeholder="Contoh: 20.000">
   <div id="kasEntryCatRow" style="display:none;"><label>Kategori</label><select id="kasEntryCat"></select></div>
-  <label>Foto struk / bukti (opsional)</label><input type="file" accept="image/*" id="kasEntryProof">
-  <p class="small" style="margin:4px 0 0;">Foto dikompres lalu disimpan di Google Drive kelas; yang tampil hanya tautannya.</p>
-  <p class="small" style="margin:4px 0 0;">Pemasukan = uang masuk di luar iuran (donasi, sisa kegiatan). Pengeluaran = uang kas yang dipakai. Perubahan baru tercatat setelah admin mengonfirmasi di aplikasi atau Telegram.</p>
+  <label>Foto / video bukti (opsional, maks. 5)</label><input type="file" accept="image/*,video/*" multiple id="kasEntryProof">
+  <p class="small" style="margin:4px 0 0;">Foto dikompres, video maks. 25 MB (MP4/MOV/WebM). Disimpan di Google Drive kelas; yang tampil hanya tautannya. Diunggah di belakang layar; untuk video, biarkan halaman ini terbuka sampai selesai.</p>
+  <p class="small" style="margin:4px 0 0;">Perubahan baru tercatat setelah admin mengonfirmasi di aplikasi atau Telegram.</p>
   <div class="mrow">
     <button class="btn" onclick="closeModal('addkasentry')">Batal</button>
     <button class="btn primary" onclick="saveKasEntry()">Simpan</button>
@@ -2083,8 +2085,8 @@ function dvRenderRoom(){
   fin.per.forEach(p=>{
     const m=p.m, dates=m.dates||[], man=(r.kas.manualIncome||{})[p.mk]||[], ex=(r.kas.expenses||{})[p.mk]||[];
     h+='<div class="dv-card dv-details"><details><summary><b>'+dvEsc(p.mk)+'</b> · '+dates.length+' tanggal · '+dvRp(m.value||2000)+'/kotak · masuk '+dvRp(p.income)+' · keluar '+dvRp(p.e)+'</summary>'
-      +'<div class="dv-scroll" style="margin-top:6px;"><table class="dv-table"><tr><th>No</th><th>Nama</th>'+dates.map(d=>'<th class="c">'+dvEsc(d)+((m.holiday&&m.holiday[d])?'✕':'')+'</th>').join('')+'</tr>'
-      +st.map((s,i)=>'<tr><td>'+(i+1)+'</td><td>'+dvEsc(s.short)+'</td>'+dates.map(d=>{ const c=m.checks&&m.checks[String(i)]&&m.checks[String(i)][d]; return '<td class="c">'+((c&&c.on)?'✓':'·')+'</td>'; }).join('')+'</tr>').join('')+'</table></div>'
+      +'<div class="dv-scroll" style="margin-top:6px;"><table class="dv-table"><tr><th>No</th><th>Nama</th>'+dates.map(d=>'<th class="c'+((m.holiday&&m.holiday[d])?' hol':'')+'">'+dvEsc(d)+((m.holiday&&m.holiday[d])?'✕':'')+'</th>').join('')+'</tr>'
+      +st.map((s,i)=>'<tr><td>'+(i+1)+'</td><td>'+dvEsc(s.short)+'</td>'+dates.map(d=>{ const c=m.checks&&m.checks[String(i)]&&m.checks[String(i)][d]; return '<td class="c'+((m.holiday&&m.holiday[d])?' hol':'')+'">'+((c&&c.on)?'✓':'·')+'</td>'; }).join('')+'</tr>').join('')+'</table></div>'
       +'<div class="dv-sub" style="margin-top:6px;">Pemasukan centang: '+p.boxes+' kotak = '+dvRp(p.chk)+'</div>'
       +'<div class="dv-sub" style="margin-top:6px;"><b>Pemasukan manual</b></div>'+(man.length?man.map(e=>'<div class="dv-row"><span>'+dvEsc(e.date)+' · '+dvEsc(e.name||e.desc||'')+'</span><span>'+dvRp(e.amount)+'</span></div>').join(''):'<div class="dv-sub">—</div>')
       +'<div class="dv-sub" style="margin-top:6px;"><b>Pengeluaran</b></div>'+(ex.length?ex.map(e=>'<div class="dv-row"><span>'+dvEsc(e.date)+' · '+dvEsc(e.desc||e.name||'')+'</span><span>'+dvRp(e.amount)+'</span></div>').join(''):'<div class="dv-sub">—</div>')
@@ -3223,7 +3225,7 @@ function quotaBlocked(){ quotaToast(); var e=new Error('Server sedang penuh (kuo
     window.fetch=function(u,init){
       try{
         if(QL.on && typeof TG_RELAY_URL!=='undefined' && u===TG_RELAY_URL && init && typeof init.body==='string'){
-          var b=JSON.parse(init.body), w=!!(b.pf||b.proof||b.ct||b.gu||(b.ph&&b.ph.act!=='get')||(b.ps&&['sub','unsub','pr'].indexOf(b.ps.act)>=0));
+          var b=JSON.parse(init.body), w=!!(b.pf||b.proof||b.pv||b.ct||b.gu||(b.ph&&b.ph.act!=='get')||(b.ps&&['sub','unsub','pr'].indexOf(b.ps.act)>=0));
           if(w){ quotaToast(); return Promise.resolve(new Response(JSON.stringify({ok:false,error:'Server sedang penuh (kuota harian). Coba lagi nanti.'}),{status:200,headers:{'Content-Type':'application/json'}})); }
         }
       }catch(e){}
@@ -3649,7 +3651,7 @@ function phAuth(absen){
 }
 async function setAvatarFor(absen, dataUrl){
   if(session.dev){ avatarCache[String(absen)]=dataUrl; return true; }
-  let r=await relayCall({ph:Object.assign({t:session.token,act:'set',photo:dataUrl},phAuth(absen))});
+  let r=await relayCall({ph:Object.assign({t:session.token,act:'set',photo:dataUrl,label:(((kasState.students||[])[parseInt(absen)-1]||{}).short)||''},phAuth(absen))});
   if(!r.ok){ alertBox('Gagal menyimpan foto: '+(r.error||'')); return false; }
   var u=r.photo||dataUrl; avatarCache[String(absen)]=u; avPut(String(absen),u); return true;
 }
@@ -3938,7 +3940,7 @@ function renderEsTunggakan(){
     }
     return `<div class="listrow">
       <span>${esc(e.date)}${e.added?'<br><span class="small">ditambahkan</span>':''}</span>
-      <input type="number" value="${e.amount}" style="width:100px;" onchange="overrideTunggakanAmount('${activeEditAbsen}','${esc(e.date)}',this.value)">
+      <input type="text" data-rp inputmode="numeric" value="${rpFmt(e.amount)}" style="width:100px;" onchange="overrideTunggakanAmount('${activeEditAbsen}','${esc(e.date)}',this.value)">
       <button class="btn" style="padding:4px 8px;" onclick="clearTunggakan('${activeEditAbsen}','${esc(e.date)}')">Lunas</button>
       <button class="btn" style="padding:4px 8px;color:var(--red);" title="Hapus tunggakan ini saja (tidak mencentang di aplikasi)" onclick="dropTunggakan('${activeEditAbsen}','${esc(e.date)}')">✕</button>
     </div>`;
@@ -3956,7 +3958,7 @@ function renderClearedChips(){
 function prefillAtAmount(){
   let d=document.getElementById('atDate').value; if(!d) return;
   let m=(kasState.months||{})[d.slice(0,7)];
-  if(!document.getElementById('atAmount').value) document.getElementById('atAmount').value=rateOf(m,parseInt(d.slice(8))) || 2000;
+  if(!document.getElementById('atAmount').value) document.getElementById('atAmount').value=rpFmt(rateOf(m,parseInt(d.slice(8))) || 2000);
 }
 function pickClearedDate(d){
   document.getElementById('atDate').value=d; document.getElementById('atAmount').value=''; prefillAtAmount();
@@ -3964,7 +3966,7 @@ function pickClearedDate(d){
 }
 function addTunggakanAtDate(){
   let date=document.getElementById('atDate').value;
-  let amt=parseInt(document.getElementById('atAmount').value)||0;
+  let amt=rpNum(document.getElementById('atAmount').value);
   if(!date||!amt){ alertBox('Isi tanggal dan jumlah dulu.'); return; }
   if(!session.dev){
     submitChange('arrAdd',{absen:activeEditAbsen,date,amount:amt},'Tambah tunggakan '+stuShort(activeEditAbsen)+' '+fmtRp(amt)+' pada '+date+' — bila tanggal itu sudah tercentang di aplikasi, centangnya dihapus').then(ok=>{
@@ -3979,7 +3981,7 @@ function addTunggakanAtDate(){
 }
 function addManualTunggakan(){
   let date=document.getElementById('mtDate').value;
-  let amt=parseInt(document.getElementById('mtAmount').value)||0;
+  let amt=rpNum(document.getElementById('mtAmount').value);
   let note=document.getElementById('mtNote').value.trim();
   if(!date||!amt){ alertBox('Isi tanggal dan jumlah dulu.'); return; }
   if(!session.dev){
@@ -4038,7 +4040,7 @@ function removeManualTunggakan(id){
   }
 }
 function overrideTunggakanAmount(absen, dateStr, val){
-  let amt=parseInt(val)||0;
+  let amt=rpNum(val);
   if(!session.dev){
     submitChange('arrAmount',{absen,date:dateStr,amount:amt},'Ubah nominal tunggakan '+stuShort(absen)+' ('+dateStr+') jadi '+fmtRp(amt)).then(ok=>{ if(ok) alertBox(CHG_SENT_MSG); renderEsTunggakan(); });
     return;
@@ -4440,10 +4442,12 @@ async function saveAlbum(){
   }
   if(!name){ alertBox('Nama album wajib diisi.'); return; }
   var col=fbDb.collection('website').doc(session.roomId).collection('albums');
+  var bgCover=(isAdmin() && albumCoverData && String(albumCoverData).indexOf('data:')===0), reopen=function(){ try{ document.getElementById('modal-album').classList.add('open'); }catch(e){} };
+  if(bgCover){ closeModal('album'); alertBox('Menyimpan album, sampul diunggah di belakang layar…'); }   // popup tidak menunggu unggahan
   try{
     var data={name:name};
-    if(isAdmin() && albumCoverData && String(albumCoverData).indexOf('data:')===0){
-      var rc=await relayCall({gu:{t:session.token,act:'cover',adm:1,photo:albumCoverData}});
+    if(bgCover){
+      var rc=await relayCall({gu:{t:session.token,act:'cover',adm:1,photo:albumCoverData,label:name}});
       if(!rc.ok) throw new Error(rc.error||'sampul gagal diunggah');
       albumCoverData=rc.url; data.coverFid=rc.fid;
     }
@@ -4451,7 +4455,7 @@ async function saveAlbum(){
     if(albumEditId){ if(isAdmin()&&albumCoverData!==undefined) data.cover=albumCoverData; await col.doc(albumEditId).set(data,{merge:true}); delete driveCache[fid]; alAct('Mengubah album galeri: '+name); }
     else { if(isAdmin()){ data.cover=albumCoverData||''; data.coverId=''; } data.createdAt=Date.now(); await col.add(data); alAct('Membuat album galeri: '+name); }
     closeModal('album'); alertBox('Album disimpan.');
-  }catch(e){ alertBox('Gagal menyimpan album: '+e.message+' (pastikan firestore.rules terbaru sudah dipublish)'); }
+  }catch(e){ if(bgCover) reopen(); alertBox('Gagal menyimpan album: '+e.message+' (pastikan firestore.rules terbaru sudah dipublish)'); }
 }
 async function deleteAlbum(id){
   if(!isStaff()) return;
@@ -4897,10 +4901,20 @@ function setKasEntryType(t){
   if(row&&sel){ row.style.display=t==='expense'?'block':'none'; let cs=Array.isArray(kasState.expCats)?kasState.expCats:['ATK','Konsumsi','Kegiatan','Kebersihan','Transportasi','Lain-lain']; sel.innerHTML='<option value="">(Tanpa kategori)</option>'+cs.map(c=>'<option>'+esc(c)+'</option>').join(''); }
 }
 function kasClosed(mk){ return !!(kasState.closedMonths && kasState.closedMonths[mk]); }
+/* Kolom nominal (Rp): titik ribuan terisi otomatis saat mengetik, angka nol di depan dibuang, hanya angka yang diterima. */
+function rpFmt(v){ var t=String(v==null?'':v).replace(/,\d{1,2}$/,''), n=t.replace(/\D/g,'').replace(/^0+(?=\d)/,'').slice(0,12); return n.replace(/\B(?=(\d{3})+(?!\d))/g,'.'); }
+function rpNum(v){ return parseInt(String(v==null?'':v).replace(/\D/g,''))||0; }
+document.addEventListener('input',function(e){
+  var t=e.target; if(!t||t.tagName!=='INPUT'||!t.hasAttribute('data-rp')) return;
+  var before=t.value, pos=t.selectionStart==null?before.length:t.selectionStart, left=before.slice(0,pos).replace(/\D/g,'').length, nv=rpFmt(before);
+  if(nv===before) return; t.value=nv;
+  var total=nv.replace(/\D/g,'').length, want=Math.min(left,total), i=0, seen=0; if(want>0){ for(;i<nv.length;i++){ if(/\d/.test(nv[i])) seen++; if(seen===want){ i++; break; } } }
+  try{ t.setSelectionRange(i,i); }catch(x){}
+},true);
 async function saveKasEntry(){
   let date=document.getElementById('kasEntryDate').value;
   let name=document.getElementById('kasEntryName').value.trim();
-  let amt=parseInt(document.getElementById('kasEntryAmount').value)||0;
+  let amt=rpNum(document.getElementById('kasEntryAmount').value);
   if(!date||!name||!amt){ alertBox('Lengkapi semua data.'); return; }
   if(!isAdmin()){ alertBox('Hanya admin yang bisa menambah data kas.'); return; }
   let mk=date.slice(0,7);
@@ -4915,16 +4929,31 @@ async function saveKasEntry(){
     return;
   }
   let isInc = kasEntryType==='income';
-  let pf=document.getElementById('kasEntryProof'), proof='';
-  if(pf && pf.files && pf.files[0]){ proof=await webProofUpload(pf.files[0]); if(proof===null) return; }
-  let ok = await submitChange(isInc?'income':'expense', Object.assign(isInc?{date,name,amount:amt}:{date,desc:name,amount:amt}, proof?{proof:proof}:{}, cat?{cat:cat}:{}),
-    (isInc?'Tambah pemasukan: ':'Tambah pengeluaran: ')+name+(cat?' ['+cat+']':'')+' '+fmtRp(amt)+' ('+date+')');
-  if(ok){
-    closeModal('addkasentry');
-    document.getElementById('kasEntryName').value=''; document.getElementById('kasEntryAmount').value='';
-    if(pf) pf.value='';
-    alertBox(CHG_SENT_MSG);
-  }
+  let pf=document.getElementById('kasEntryProof'), pfiles=Array.from((pf&&pf.files)||[]); { const perr=proofFilesCheck(pfiles); if(perr){ alertBox(perr); return; } }
+  let data=Object.assign(isInc?{date,name,amount:amt}:{date,desc:name,amount:amt}, cat?{cat:cat}:{});
+  let summary=(isInc?'Tambah pemasukan: ':'Tambah pengeluaran: ')+name+(cat?' ['+cat+']':'')+' '+fmtRp(amt)+' ('+date+')';
+  // Popup langsung ditutup; unggah foto dan pengiriman berjalan di belakang layar. Bila gagal, popup dibuka lagi dengan isian dan foto yang sama.
+  let type=kasEntryType;
+  closeModal('addkasentry');
+  document.getElementById('kasEntryName').value=''; document.getElementById('kasEntryAmount').value='';
+  if(pf) pf.value='';
+  alertBox(pfiles.length?'Dikirim di belakang layar, bukti sedang diunggah…':'Mengirim…');
+  (async function(){
+    const urls=[], meta={kind:isInc?'in':'out',date:date,pid:''};
+    for(let i=0;i<pfiles.length;i++){ if(pfiles.length>1) alertBox('Mengunggah bukti '+(i+1)+'/'+pfiles.length+'…'); meta.n=i+1; const u=await webProofUpload(pfiles[i],meta); if(u===null){ kasEntryRestore(type,date,name,amt,cat,pfiles); return; } urls.push(u); }
+    if(urls.length){ data.proof=urls[0]; data.proofs=urls; if(meta.pid){ data.pid=meta.pid; summary+=' [bukti #'+meta.pid+']'; } }
+    let ok=await submitChange(isInc?'income':'expense', data, summary);
+    if(ok) alertBox(CHG_SENT_MSG); else kasEntryRestore(type,date,name,amt,cat,pfiles);
+  })();
+}
+function kasEntryRestore(type,date,name,amt,cat,files){   // pengiriman di belakang layar gagal: kembalikan isian supaya tidak perlu mengetik ulang
+  try{
+    setKasEntryType(type);
+    document.getElementById('kasEntryDate').value=date; document.getElementById('kasEntryName').value=name; document.getElementById('kasEntryAmount').value=rpFmt(amt);
+    let c=document.getElementById('kasEntryCat'); if(c&&cat) c.value=cat;
+    let pf=document.getElementById('kasEntryProof'); if(pf&&files&&files.length){ try{ let dt=new DataTransfer(); files.forEach(f=>dt.items.add(f)); pf.files=dt.files; }catch(e){} }
+    document.getElementById('modal-addkasentry').classList.add('open');
+  }catch(e){}
 }
 
 
@@ -4950,7 +4979,8 @@ async function reportSend(){
   if(saved||sent){ try{ localStorage.setItem('kas_rep_last',String(now)); }catch(e){} ta.value=''; closeModal('report'); alertBox('Laporan terkirim ke developer. Terima kasih!'); }
   else alertBox('Laporan gagal dikirim. Periksa koneksi lalu coba lagi.');
 }
-function proofA(e){ return (e && /^https:\/\/(drive|docs)\.google\.com\//.test(e.proof||'')) ? ' <a href="'+esc(e.proof)+'" target="_blank" rel="noopener" style="color:var(--blue);white-space:nowrap;">Bukti</a>' : ''; }
+function proofUrls(e){ const a=(e&&Array.isArray(e.proofs))?e.proofs:((e&&e.proof)?[e.proof]:[]); return a.filter(u=>typeof u==='string' && /^https:\/\/(drive|docs)\.google\.com\//.test(u) && u.length<300 && /^[A-Za-z0-9:\/._?=&#%~+-]+$/.test(u)).slice(0,5); }
+function proofA(e){ const L=proofUrls(e); const pd=(e&&/^\d{4,6}$/.test(String(e.pid||'')))?' <small style="opacity:.7">#'+e.pid+'</small>':''; return (L.length?pd:'')+L.map((u,i)=>' <a href="'+esc(u)+'" target="_blank" rel="noopener" style="color:var(--blue);white-space:nowrap;">'+(/#video$/.test(u)?'Video':'Bukti')+(L.length>1?' '+(i+1):'')+'</a>').join(''); }
 function renderKasDetail(mk){
   let el=document.getElementById('dkDetail'); if(!el) return;
   if(!mk){ el.innerHTML='<p class="small">Belum ada data.</p>'; return; }
@@ -4976,12 +5006,38 @@ function kasPrint(){
   w.document.close(); w.focus(); setTimeout(()=>{ try{ w.print(); }catch(e){} },400);
 }
 function webCompress(file){ return new Promise((res,rej)=>{ const img=new Image(), u=URL.createObjectURL(file); img.onload=()=>{ let w=img.width,h=img.height,sc=Math.min(1,1000/Math.max(w,h)); w=Math.round(w*sc); h=Math.round(h*sc); const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(img,0,0,w,h); URL.revokeObjectURL(u); let q=0.72, d=c.toDataURL('image/jpeg',q); while(d.length>700000 && q>0.3){ q-=0.12; d=c.toDataURL('image/jpeg',q); } res(d.split(',')[1]); }; img.onerror=()=>rej(new Error('Foto tidak bisa dibaca')); img.src=u; }); }
-async function webProofUpload(file){   // -> url Drive, atau null bila gagal
+const PROOF_MAX=5, VIDEO_MAX=25*1048576, VIDEO_CH=524288;
+function proofIsVideo(f){ return /^video\//i.test(f.type||'') || /\.(mp4|mov|webm|3gp|mkv)$/i.test(f.name||''); }
+function proofVideoMime(f){ const t=String(f.type||'').toLowerCase(); if(/^video\/(mp4|quicktime|webm|3gpp|x-matroska)$/.test(t)) return t; const m=/\.(mp4|mov|webm|3gp|mkv)$/i.exec(f.name||''); return m?({mp4:'video/mp4',mov:'video/quicktime',webm:'video/webm','3gp':'video/3gpp',mkv:'video/x-matroska'})[m[1].toLowerCase()]:''; }
+function proofB64(blob){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]||''); r.onerror=()=>rej(new Error('berkas tidak terbaca')); r.readAsDataURL(blob); }); }
+async function proofRelay(body){ const r=await fetch(TG_RELAY_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(Object.assign({k:TG_RELAY_KEY},body))}); return r.json(); }
+function proofFilesCheck(files){   // -> pesan kesalahan atau ''
+  if(files.length>PROOF_MAX) return 'Maksimal '+PROOF_MAX+' lampiran.';
+  for(const f of files){
+    if(proofIsVideo(f)){ if(!proofVideoMime(f)) return 'Format video "'+f.name+'" tidak didukung (pakai MP4, MOV, WebM, 3GP, atau MKV).'; if(f.size>VIDEO_MAX) return 'Video "'+f.name+'" terlalu besar (maks. 25 MB).'; }
+    else if(!/^image\//i.test(f.type||'')) return 'Berkas "'+f.name+'" bukan foto atau video.'; }
+  return '';
+}
+async function proofVideoUpload(file,meta){
+  meta=meta||{};
+  const s=await proofRelay({pv:{act:'start',t:session.token,mime:proofVideoMime(file),size:file.size,kind:meta.kind,date:meta.date,pid:meta.pid,n:meta.n}}); if(s&&s.pid) meta.pid=s.pid; if(!s.ok) throw new Error(s.error||'gagal memulai');
+  let off=0, fails=0; const CH=s.chunk||VIDEO_CH;
+  while(off<file.size){
+    const end=Math.min(off+CH,file.size), data=await proofB64(file.slice(off,end)); let j;
+    try{ j=await proofRelay({pv:{act:'chunk',id:s.id,off:off,data:data}}); }catch(e){ j={ok:false,retry:true,error:e.message}; }
+    if(!j.ok){ if(j.retry && ++fails<=4){ await new Promise(r=>setTimeout(r,1500*fails)); continue; } throw new Error(j.error||'gagal mengunggah video'); }
+    fails=0; if(j.done){ if(j.pid) meta.pid=j.pid; return j.url; }
+    off=(typeof j.next==='number' && j.next>off && j.next<=end)?j.next:end;
+  }
+  throw new Error('video belum lengkap');
+}
+async function webProofUpload(file,meta){   // -> url Drive, atau null bila gagal (foto dikompres; video dikirim per potongan)
+  const isV=proofIsVideo(file);
   try{
+    meta=meta||{}; if(isV) return await proofVideoUpload(file,meta);
     const data=await webCompress(file);
-    const r=await fetch(TG_RELAY_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({k:TG_RELAY_KEY,proof:{t:session.token,mime:'image/jpeg',data:data}})});
-    const j=await r.json(); if(!j.ok) throw new Error(j.error||'gagal'); return j.url;
-  }catch(e){ alertBox('Foto gagal diunggah: '+e.message+'\nKosongkan pilihan foto untuk mengirim tanpa bukti.'); return null; }
+    const j=await proofRelay({proof:{t:session.token,mime:'image/jpeg',data:data,kind:meta.kind,date:meta.date,pid:meta.pid,n:meta.n}}); if(!j.ok) throw new Error(j.error||'gagal'); if(j.pid) meta.pid=j.pid; return j.url;
+  }catch(e){ alertBox((isV?'Video':'Foto')+' gagal diunggah: '+e.message+'\nKosongkan pilihan berkas untuk mengirim tanpa bukti.'); return null; }
 }
 let __pwaEv=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); __pwaEv=e; const b=document.getElementById('btnInstallPwa'); if(b) b.style.display='block'; });
