@@ -1402,6 +1402,7 @@ body.is-wali .tugas-sec, body.is-wali #tunggakanCard, body.is-wali #tugasHomeCar
   <select id="jadwalHari"><option>Senin</option><option>Selasa</option><option>Rabu</option><option>Kamis</option><option>Jumat</option><option>Sabtu</option><option>Minggu</option></select>
   <label>Jam</label><input type="text" id="jadwalJam" placeholder="Contoh: 07:00-08:30">
   <label>Mata Pelajaran</label><input type="text" id="jadwalMapel">
+  <label>Jumlah jam pelajaran (opsional)</label><input type="number" id="jadwalJp" min="1" max="20" inputmode="numeric" placeholder="Contoh: 2">
   <label>Ruang / guru (opsional)</label><input type="text" id="jadwalRuang" maxlength="60">
   <div class="mrow"><button class="btn primary" style="width:100%;" onclick="addJadwal()">+ Tambah</button></div>
   <div id="jadwalEditList" style="margin-top:10px;"></div>
@@ -4555,6 +4556,16 @@ async function migrateFotoDrive(){
 }
 
 /* ---- Jadwal ---- */
+/* 1 jam pelajaran = 40 menit (Senin-Kamis, Sabtu), 30 menit (Jumat). */
+function jpLen(h){ return h==='Jumat'?30:40; }
+function jamMenit(jam){ let m=/(\d{1,2})[:.](\d{2})\s*[-–—]\s*(\d{1,2})[:.](\d{2})/.exec(String(jam||'')); if(!m) return 0; let d=(+m[3]*60+ +m[4])-(+m[1]*60+ +m[2]); return d>0?d:0; }
+function jpKet(h,j){   // keterangan "80 menit · 2 JP" untuk satu mapel
+  let mnt=jamMenit(j.jam), jp=Number(j.jp)>0?Number(j.jp):0, L=jpLen(h), t=[];
+  if(!mnt&&jp) mnt=jp*L;
+  if(mnt) t.push(mnt+' menit');
+  if(jp) t.push(jp+' JP'); else if(mnt){ let x=Math.round(mnt/L*10)/10; t.push((Number.isInteger(x)?'':'≈')+String(x).replace('.',',')+' JP'); }
+  return t.join(' · ');
+}
 function nsHashId(str){ let h=2166136261; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619); } return 1e15+(h>>>0)*1e6+(str.length%1000); }   // sama dengan Worker (id stabil untuk jadwal lama)
 function nsNewId(){ return Date.now()*1000+Math.floor(Math.random()*1000); }
 function renderJadwal(){
@@ -4562,7 +4573,7 @@ function renderJadwal(){
   HARI.concat((webState.schedule.Minggu||[]).length?['Minggu']:[]).forEach(h=>{
     let list=(webState.schedule[h]||[]).slice().sort((a,b)=>String(a.jam).localeCompare(String(b.jam)));
     html += `<div class="card"><b>${h}</b>`;
-    html += list.length ? list.map(j=>`<div class="listrow"><span>${esc(j.jam)}</span><span>${esc(j.mapel)}${j.ruang?` <span class="small">· ${esc(j.ruang)}</span>`:''}</span></div>`).join('') : '<div class="small">Tidak ada jadwal.</div>';
+    html += list.length ? list.map(j=>`<div class="listrow"><span>${esc(j.jam)}</span><span>${esc(j.mapel)}${j.ruang?` <span class="small">· ${esc(j.ruang)}</span>`:''}${jpKet(h,j)?`<div class="small">${esc(jpKet(h,j))}</div>`:''}</span></div>`).join('') : '<div class="small">Tidak ada jadwal.</div>';
     html += `</div>`;
   });
   document.getElementById('jadwalBox').innerHTML = html;
@@ -4572,17 +4583,18 @@ function addJadwal(){
   let jam=document.getElementById('jadwalJam').value.trim();
   let mapel=document.getElementById('jadwalMapel').value.trim();
   let ruang=document.getElementById('jadwalRuang').value.trim();
+  let jp=Math.max(0,Math.min(20,parseInt(document.getElementById('jadwalJp').value)||0));
   if(!jam||!mapel){ alertBox('Lengkapi jam dan mata pelajaran.'); return; }
   if(!webState.schedule[hari]) webState.schedule[hari]=[];
-  webState.schedule[hari].push({id:nsNewId(), jam, mapel, ruang, u:Date.now()});
+  webState.schedule[hari].push(Object.assign({id:nsNewId(), jam, mapel, ruang, u:Date.now()}, jp?{jp:jp}:{}));
   pushWeb(); renderJadwalEditList(); renderJadwal();
-  document.getElementById('jadwalJam').value=''; document.getElementById('jadwalMapel').value=''; document.getElementById('jadwalRuang').value='';
+  document.getElementById('jadwalJam').value=''; document.getElementById('jadwalMapel').value=''; document.getElementById('jadwalRuang').value=''; document.getElementById('jadwalJp').value='';
 }
 function renderJadwalEditList(){
   let html='';
   HARI.concat(['Minggu']).forEach(h=>{
     (webState.schedule[h]||[]).forEach((j,i)=>{
-      html += `<div class="listrow"><span>${h}: ${esc(j.jam)} — ${esc(j.mapel)}${j.ruang?' ('+esc(j.ruang)+')':''}</span><button class="btn" style="padding:4px 8px;color:var(--red);" onclick="removeJadwal('${h}',${i})">✕</button></div>`;
+      html += `<div class="listrow"><span>${h}: ${esc(j.jam)} — ${esc(j.mapel)}${j.ruang?' ('+esc(j.ruang)+')':''}${jpKet(h,j)?' <small style="opacity:.7">· '+esc(jpKet(h,j))+'</small>':''}</span><button class="btn" style="padding:4px 8px;color:var(--red);" onclick="removeJadwal('${h}',${i})">✕</button></div>`;
     });
   });
   document.getElementById('jadwalEditList').innerHTML = html || '<p class="small">Belum ada jadwal.</p>';
