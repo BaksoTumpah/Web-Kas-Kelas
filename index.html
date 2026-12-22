@@ -797,6 +797,33 @@ body.is-wali .tugas-sec, body.is-wali #tunggakanCard, body.is-wali #tugasHomeCar
   .wrap{max-width:1240px;} .sitefooter{max-width:1240px;}
   .topbar{padding-left:max(16px,calc((100% - 1240px)/2 + 28px));padding-right:max(16px,calc((100% - 1240px)/2 + 28px));}
 }
+/* grafik kas */
+.kc-chart{display:flex;gap:6px;align-items:flex-end;margin-top:6px;}
+.kc-col{flex:1;min-width:0;text-align:center;}
+.kc-bars{height:120px;display:flex;align-items:flex-end;justify-content:center;gap:3px;border-bottom:1px solid var(--line,#ccc);}
+.kc-bars i,.kc-leg i{display:inline-block;width:42%;max-width:18px;border-radius:4px 4px 0 0;}
+.kc-in{background:#16a34a;} .kc-out{background:#dc2626;}
+.kc-v{font-size:10px;font-weight:700;line-height:1.35;white-space:nowrap;} .kc-vi{color:#15803d;margin-top:3px;} .kc-vo{color:#dc2626;}
+.kc-l{font-size:11px;opacity:.75;margin-top:2px;}
+.kc-leg{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:12px;}
+.kc-leg i{width:10px;height:10px;border-radius:3px;max-width:none;margin-right:4px;}
+.kc-sub{font-weight:800;margin:14px 0 6px;font-size:13px;}
+.kc-owe{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px;}
+.kc-on{flex:0 0 28%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.kc-ob{flex:1;height:8px;border-radius:5px;background:var(--line,#e4e4e4);overflow:hidden;} .kc-ob i{display:block;height:100%;background:#dc2626;border-radius:5px;}
+.kc-owe b{flex:0 0 auto;font-size:12px;}
+
+/* kalender gabungan */
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.cal-head .btn{padding:4px 16px;font-size:16px;}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+.cal-dow{text-align:center;font-size:11px;font-weight:700;opacity:.7;} .cal-red{color:var(--red);opacity:1;}
+.cal-d{aspect-ratio:1/1;max-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;border:1px solid transparent;border-radius:10px;background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer;box-shadow:none;}
+.cal-d.sun{color:var(--red);} .cal-d.hol{background:rgba(209,39,61,.16);color:var(--red);font-weight:800;}
+.cal-d.today{border-color:var(--blue);font-weight:800;} .cal-d.sel{box-shadow:0 0 0 2px var(--blue) inset;}
+.cal-dots{display:flex;height:6px;gap:2px;} .cal-dots i{display:inline-block;width:6px;height:6px;border-radius:50%;}
+.cd-l{background:#3b82f6;} .cd-t{background:#f59e0b;} .cd-late{background:#dc2626;} .cd-done{background:#9ca3af;}
+.cal-leg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:11.5px;} .cal-leg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;}
 </style>
 </head>
 <body>
@@ -951,7 +978,11 @@ body.is-wali .tugas-sec, body.is-wali #tunggakanCard, body.is-wali #tugasHomeCar
   <div class="card"><div class="small">Pengeluaran Bulan Ini</div><div style="font-size:16px;font-weight:700;color:var(--red);" id="dkOutMonth">Rp0</div></div>
   <div class="card"><div class="small">Total Pengeluaran</div><div style="font-size:16px;font-weight:700;color:var(--red);" id="dkOut">Rp0</div></div>
 
+  <h2 class="h" style="margin-top:16px;">Grafik Kas</h2>
+  <div class="card" id="dkChart"></div>
+
   <h2 class="h" id="dkDetailHead" style="margin-top:16px;">Rincian Bulan Ini</h2>
+  <div style="display:flex;gap:8px;align-items:center;margin:6px 0;"><input type="search" id="dkSearch" placeholder="Cari nama, keterangan, tanggal, nominal…" oninput="dkSearchChange()" style="flex:1;min-width:0;"><label class="small" style="display:flex;gap:4px;align-items:center;white-space:nowrap;"><input type="checkbox" id="dkAll" onchange="dkSearchChange()">Semua bulan</label></div>
   <p class="small">Transparansi: semua pemasukan manual dan pengeluaran bulan yang dipilih. Tautan &quot;Bukti&quot; membuka foto struk di Google Drive.</p>
   <div id="dkDetail"></div>
   <div class="mrow">
@@ -988,6 +1019,11 @@ body.is-wali .tugas-sec, body.is-wali #tunggakanCard, body.is-wali #tugasHomeCar
 </div>
 
 <div class="view" id="view-jadwal">
+  <div class="tugas-sec">
+  <h2 class="h">Kalender</h2>
+  <div class="card" id="calBox"></div>
+  <div class="card" id="calDetail" style="margin-top:6px;"></div>
+  </div>
   <div class="tugas-sec">
   <h2 class="h">Tugas</h2>
   <p class="small" style="margin:0 0 8px;">Tugas disinkronkan dengan aplikasi Tugas (lewat token kelas). Hanya admin yang bisa menambah, mengubah, atau menceklis.</p>
@@ -4597,6 +4633,42 @@ function jpKet(h,j){   // keterangan "120 menit · 3 JP (1 + 2 JP, istirahat 12:
   if(segs.length>1){ let ib=brFor(h).filter(b=>r&&b.s>r[0]&&b.e<r[1]).map(b=>minHm(b.s)+'–'+minHm(b.e)).join(', '); s+=' ('+segs.map(x=>jpNum((x[1]-x[0])/L)).join(' + ')+' JP'+(ib?', istirahat '+ib:'')+')'; }
   return s;
 }
+
+/* ===== Kalender gabungan: jadwal pelajaran, tenggat tugas, hari libur kas (dihitung dari data yang sudah dimuat, tanpa baca server) ===== */
+var CAL={y:0,m:-1,sel:''}, CAL_HARI=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+function calKey(y,m,d){ return y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'); }
+function calHol(ds){ let m=(kasState.months||{})[ds.slice(0,7)]; return !!(m&&m.holiday&&m.holiday[parseInt(ds.slice(8,10),10)]); }
+function calMove(n){ CAL.m+=n; if(CAL.m<0){ CAL.m=11; CAL.y--; } if(CAL.m>11){ CAL.m=0; CAL.y++; } renderCal(); }
+function calPick(ds){ CAL.sel=ds; renderCal(); }
+function renderCal(){
+  let box=document.getElementById('calBox'); if(!box) return;
+  let now=new Date(), today=calKey(now.getFullYear(),now.getMonth(),now.getDate());
+  if(CAL.m<0){ CAL.y=now.getFullYear(); CAL.m=now.getMonth(); CAL.sel=today; }
+  let dim=new Date(CAL.y,CAL.m+1,0).getDate(), off=(new Date(CAL.y,CAL.m,1).getDay()+6)%7, tg={};
+  tugasSorted().forEach(t=>{ if(t.due) (tg[t.due]=tg[t.due]||[]).push(t); });
+  let h='<div class="cal-head"><button class="btn" onclick="calMove(-1)" aria-label="Bulan sebelumnya">‹</button><b>'+MON_ID[CAL.m]+' '+CAL.y+'</b><button class="btn" onclick="calMove(1)" aria-label="Bulan berikutnya">›</button></div><div class="cal-grid">';
+  ['Sen','Sel','Rab','Kam','Jum','Sab','Min'].forEach((n,i)=>{ h+='<div class="cal-dow'+(i===6?' cal-red':'')+'">'+n+'</div>'; });
+  for(let i=0;i<off;i++) h+='<div></div>';
+  for(let d=1; d<=dim; d++){
+    let ds=calKey(CAL.y,CAL.m,d), dw=new Date(CAL.y,CAL.m,d).getDay(), hol=calHol(ds), ts=tg[ds]||[], open=ts.filter(t=>!t.done);
+    let les=!hol && (webState.schedule[CAL_HARI[dw]]||[]).length>0, late=open.length>0 && ds<today;
+    h+='<button class="cal-d'+(hol?' hol':'')+(dw===0?' sun':'')+(ds===today?' today':'')+(ds===CAL.sel?' sel':'')+'" onclick="calPick(\''+ds+'\')"><span>'+d+'</span><span class="cal-dots">'+(les?'<i class="cd-l"></i>':'')+(open.length?'<i class="'+(late?'cd-late':'cd-t')+'"></i>':'')+(ts.length&&!open.length?'<i class="cd-done"></i>':'')+'</span></button>';
+  }
+  h+='</div><div class="cal-leg"><span><i class="cd-l"></i>Ada pelajaran</span><span><i class="cd-t"></i>Tenggat tugas</span><span><i class="cd-late"></i>Tugas terlambat</span><span><i class="cd-done"></i>Tugas selesai</span><span style="color:var(--red);">▮ Libur</span></div>';
+  box.innerHTML=h; renderCalDetail();
+}
+function renderCalDetail(){
+  let el=document.getElementById('calDetail'); if(!el||!CAL.sel) return;
+  let p=CAL.sel.split('-'), dt=new Date(+p[0],+p[1]-1,+p[2]), hr=CAL_HARI[dt.getDay()], hol=calHol(CAL.sel);
+  let h='<b>'+hr+', '+dt.getDate()+' '+MON_ID[dt.getMonth()]+' '+dt.getFullYear()+'</b>', any=false;
+  if(hol){ any=true; h+='<div class="small" style="color:var(--red);font-weight:700;margin-top:4px;">Libur (ditandai libur di kas)</div>'; }
+  let les=hol?[]:(webState.schedule[hr]||[]).slice().sort((a,b)=>String(a.jam).localeCompare(String(b.jam)));
+  if(les.length){ any=true; h+='<div class="kc-sub">Pelajaran</div>'+les.map(j=>'<div class="listrow">'+esc(j.jam)+' · <b>'+esc(j.mapel)+'</b>'+(j.ruang?' <span class="small">· '+esc(j.ruang)+'</span>':'')+'</div>').join(''); }
+  let ts=tugasSorted().filter(t=>t.due===CAL.sel);
+  if(ts.length){ any=true; h+='<div class="kc-sub">Tenggat tugas</div>'+ts.map(t=>{ let w=tugasWhen(t); return '<div class="listrow" style="'+(t.done?'opacity:.6;':'')+'"><span><b style="'+(t.done?'text-decoration:line-through;':'')+'">'+esc(t.title)+'</b>'+(t.subject?' <span class="small">· '+esc(t.subject)+'</span>':'')+'</span><span class="small" style="'+(w.cls==='late'?'color:var(--red);font-weight:700;':'')+'">'+(t.done?'selesai':esc(w.txt.split(' · ').slice(1).join(' · ')||w.txt))+'</span></div>'; }).join(''); }
+  if(!any) h+='<div class="small" style="margin-top:4px;">Tidak ada agenda.</div>';
+  el.innerHTML=h;
+}
 function renderJadwal(){
   let html='';
   HARI.concat((webState.schedule.Minggu||[]).length?['Minggu']:[]).forEach(h=>{
@@ -4613,6 +4685,7 @@ function renderJadwal(){
     html += `</div>`;
   });
   document.getElementById('jadwalBox').innerHTML = html;
+  try{ renderCal(); }catch(e){}
 }
 function addJadwal(){
   let hari=document.getElementById('jadwalHari').value;
@@ -4666,6 +4739,7 @@ function renderTugas(){
       ${adm?`<button class="btn" style="padding:4px 8px;" onclick="openTugasModal(${t.id})">✎</button><button class="btn" style="padding:4px 8px;color:var(--red);" onclick="removeTugas(${t.id})">✕</button>`:''}
     </div>`;
   }).join('') : '<div class="small">Belum ada tugas.</div>';
+  try{ renderCal(); }catch(e){}
   let up=L.filter(t=>!t.done).slice(0,3), hc=document.getElementById('tugasHomeCard');
   if(hc){ hc.style.display=up.length?'block':'none'; document.getElementById('tugasHome').innerHTML=up.map(t=>{ let w=tugasWhen(t); return `<div class="listrow"><span>${esc(t.title)}${t.subject?` <span class="small">· ${esc(t.subject)}</span>`:''}</span><span class="small" style="${w.cls==='late'?'color:var(--red);font-weight:700;':''}">${esc(w.txt)}</span></div>`; }).join(''); }
 }
@@ -4939,6 +5013,7 @@ function renderDataKas(){
   document.getElementById('dkOut').textContent = fmtRp(totalOut);
   document.getElementById('btnAddKasEntry').style.display = isAdmin() ? 'inline-block' : 'none';
   try{ renderKasDetail(mk); }catch(e){}
+  try{ renderDkChart(); }catch(e){}
 }
 let kasEntryType='income';
 function setKasEntryType(t){
@@ -5029,16 +5104,62 @@ async function reportSend(){
 }
 function proofUrls(e){ const a=(e&&Array.isArray(e.proofs))?e.proofs:((e&&e.proof)?[e.proof]:[]); return a.filter(u=>typeof u==='string' && /^https:\/\/(drive|docs)\.google\.com\//.test(u) && u.length<300 && /^[A-Za-z0-9:\/._?=&#%~+-]+$/.test(u)).slice(0,5); }
 function proofA(e){ const L=proofUrls(e); const pd=(e&&/^\d{4,6}$/.test(String(e.pid||'')))?' <small style="opacity:.7">#'+e.pid+'</small>':''; return (L.length?pd:'')+L.map((u,i)=>' <a href="'+esc(u)+'" target="_blank" rel="noopener" style="color:var(--blue);white-space:nowrap;">'+(/#video$/.test(u)?'Video':'Bukti')+(L.length>1?' '+(i+1):'')+'</a>').join(''); }
-function renderKasDetail(mk){
-  let el=document.getElementById('dkDetail'); if(!el) return;
-  if(!mk){ el.innerHTML='<p class="small">Belum ada data.</p>'; return; }
+function dkRows(mk){
   let oaRows=[]; Object.keys(kasState.oldBoxes||{}).forEach(si=>{ ((kasState.oldBoxes||{})[si]||[]).forEach(b=>{ if(b.paid && !b.paid.pre && String(b.paid.at||'').slice(0,7)===mk){ const sn=((kasState.students||[])[+si]||{}).short||('Absen '+(+si+1)); oaRows.push({date:b.paid.at,name:'Bayar tunggakan lama '+sn,amount:b.amount}); } }); });
   let kgIn=kasKgEntries('in').filter(e=>String(e.date).slice(0,7)===mk).map(e=>({date:e.date,name:'Kas kegiatan '+(e.kname||'')+': '+(e.name||e.nm||''),amount:e.amount}));
   let kgOut=kasKgEntries('out').filter(e=>String(e.date).slice(0,7)===mk).map(e=>({date:e.date,desc:'Kas kegiatan '+(e.kname||'')+': '+(e.name||e.desc||''),amount:e.amount}));
   let inc=(kasState.manualIncome[mk]||[]).concat(oaRows,kgIn), exp=(kasState.expenses[mk]||[]).concat(kgOut);
+  return {inc:inc,exp:exp};
+}
+function dkMonthsAll(){
+  let o={}; ['manualIncome','expenses'].forEach(k=>Object.keys(kasState[k]||{}).forEach(m=>{ o[m]=1; }));
+  Object.keys(kasState.months||{}).forEach(m=>{ o[m]=1; });
+  Object.keys(kasState.oldBoxes||{}).forEach(si=>{ ((kasState.oldBoxes||{})[si]||[]).forEach(b=>{ if(b.paid&&b.paid.at) o[String(b.paid.at).slice(0,7)]=1; }); });
+  ['in','out'].forEach(t=>kasKgEntries(t).forEach(e=>{ if(e.date) o[String(e.date).slice(0,7)]=1; }));
+  return Object.keys(o).filter(m=>/^\d{4}-\d{2}$/.test(m)).sort().reverse();
+}
+function dkMatch(e,t,q){ return (String(e.date||'')+' '+t+' '+(e.cat||'')+' '+(e.amount||'')+' '+fmtRp(Number(e.amount)||0)).toLowerCase().indexOf(q)>=0; }
+function dkSearchChange(){ try{ renderKasDetail(document.getElementById('kasMonthSel').value); }catch(e){} }
+function renderKasDetail(mk){
+  let el=document.getElementById('dkDetail'); if(!el) return;
+  let qEl=document.getElementById('dkSearch'), q=qEl?qEl.value.trim().toLowerCase():'', allM=!!(document.getElementById('dkAll')||{}).checked;
+  if(!mk && !(q&&allM)){ el.innerHTML='<p class="small">Belum ada data.</p>'; return; }
   let row=(e,t)=>`<div class="listrow" style="display:flex;justify-content:space-between;gap:8px;"><span>${esc(e.date)} — ${esc(t)}${e.cat?' <small style="opacity:.7">['+esc(e.cat)+']</small>':''}${proofA(e)}</span><b>${fmtRp(e.amount)}</b></div>`;
-  el.innerHTML=(kasClosed(mk)?'<div class="card small">Buku bulan ini sudah ditutup oleh admin.</div>':'')+'<div class="card"><b>Pemasukan manual</b>'+(inc.length?inc.map(e=>row(e,e.name||'')).join(''):'<div class="small">(belum ada)</div>')+'</div>'
-    +'<div class="card"><b>Pengeluaran</b>'+(exp.length?exp.map(e=>row(e,e.desc||'')).join(''):'<div class="small">(belum ada)</div>')+'</div>';
+  let inc, exp, head='';
+  if(q){
+    let ms=allM?dkMonthsAll():[mk]; inc=[]; exp=[];
+    ms.forEach(m=>{ let r=dkRows(m); r.inc.forEach(e=>{ if(dkMatch(e,e.name||'',q)) inc.push(e); }); r.exp.forEach(e=>{ if(dkMatch(e,e.desc||'',q)) exp.push(e); }); });
+    let sI=inc.reduce((a,e)=>a+(Number(e.amount)||0),0), sE=exp.reduce((a,e)=>a+(Number(e.amount)||0),0);
+    head='<div class="card small"><b>'+(inc.length+exp.length)+' hasil</b> untuk "'+esc(qEl.value.trim())+'" ('+(allM?'semua bulan':'bulan ini')+') · Pemasukan '+fmtRp(sI)+' · Pengeluaran '+fmtRp(sE)+'</div>';
+  } else { let r=dkRows(mk); inc=r.inc; exp=r.exp; head=(kasClosed(mk)?'<div class="card small">Buku bulan ini sudah ditutup oleh admin.</div>':''); }
+  el.innerHTML=head+'<div class="card"><b>Pemasukan manual</b>'+(inc.length?inc.map(e=>row(e,e.name||'')).join(''):'<div class="small">('+(q?'tidak ada yang cocok':'belum ada')+')</div>')+'</div>'
+    +'<div class="card"><b>Pengeluaran</b>'+(exp.length?exp.map(e=>row(e,e.desc||'')).join(''):'<div class="small">('+(q?'tidak ada yang cocok':'belum ada')+')</div>')+'</div>';
+}
+/* ===== Grafik kas: dihitung di perangkat dari data yang sudah dimuat (tanpa baca/tulis server) ===== */
+function kcK(n){ n=Math.round(n||0); if(n>=1e6) return (n/1e6).toFixed(1).replace(/\.0$/,'').replace('.',',')+'jt'; if(n>=1e3) return Math.round(n/1e3)+'rb'; return String(n); }
+function kcE(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function kcChartHTML(months, owe){
+  var MN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'], h='';
+  if(!months.length) h+='<p class="small">Belum ada data untuk digrafikkan.</p>';
+  else {
+    var mx=1; months.forEach(function(d){ mx=Math.max(mx,d.inc,d.exp); });
+    var ht=function(v){ return v>0?Math.max(3,Math.round(v/mx*100)):0; };
+    h+='<div class="kc-chart">'+months.map(function(d){ var p=d.mk.split('-');
+      return '<div class="kc-col"><div class="kc-bars"><i class="kc-in" style="height:'+ht(d.inc)+'%"></i><i class="kc-out" style="height:'+ht(d.exp)+'%"></i></div><div class="kc-v kc-vi">'+kcK(d.inc)+'</div><div class="kc-v kc-vo">'+kcK(d.exp)+'</div><div class="kc-l">'+MN[+p[1]-1]+' '+p[0].slice(2)+'</div></div>'; }).join('')+'</div>'
+      +'<div class="kc-leg"><span><i class="kc-in"></i> Pemasukan</span><span><i class="kc-out"></i> Pengeluaran</span><span class="small">'+months.length+' bulan terakhir</span></div>';
+  }
+  h+='<div class="kc-sub">Tunggakan terbesar</div>';
+  if(!owe||!owe.length) h+='<p class="small" style="margin:4px 0 0;">Tidak ada tunggakan, semua siswa lunas.</p>';
+  else { var om=owe[0].total||1; h+=owe.map(function(o){ return '<div class="kc-owe"><span class="kc-on">'+kcE(o.name)+'</span><span class="kc-ob"><i style="width:'+Math.max(4,Math.round(o.total/om*100))+'%"></i></span><b>'+fmtRp(o.total)+'</b></div>'; }).join(''); }
+  return h;
+}
+
+function renderDkChart(){
+  let el=document.getElementById('dkChart'); if(!el) return;
+  let o={}; ['manualIncome','expenses'].forEach(k=>Object.keys(kasState[k]||{}).forEach(m=>{ o[m]=1; })); Object.keys(kasState.months||{}).forEach(m=>{ o[m]=1; });
+  let ms=Object.keys(o).filter(m=>/^\d{4}-\d{2}$/.test(m)).sort().map(mk=>({mk:mk,inc:incomeForKasMonth(mk),exp:expenseForKasMonth(mk)})).filter(d=>d.inc>0||d.exp>0).slice(-6);
+  let owe=arrearsRows().filter(r=>r.total>0).sort((a,b)=>b.total-a.total).slice(0,5);
+  el.innerHTML=kcChartHTML(ms,owe);
 }
 function kasReportText(mk){
   let t='*Kas '+(kasState.appTitle||'Kelas')+'*\n'+mk+'\n\nPemasukan: '+fmtRp(incomeForKasMonth(mk))+'\nPengeluaran: '+fmtRp(expenseForKasMonth(mk))+'\n*Total kas: '+fmtRp(totalKasAll())+'*';
