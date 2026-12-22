@@ -5676,6 +5676,7 @@ ktApplyTheme();
     items.forEach(function(i){ if(i.getAttribute('data-nav')===key) it=i; });
     items.forEach(function(i){ i.classList.toggle('on',i===it); });
     nav.classList.toggle('none',!it);
+    try{ if(window.kbSync) window.kbSync(); }catch(e){}
     if(!it){ cur=''; return; }
     var x=it.offsetLeft+it.offsetWidth/2;
     nav.style.setProperty('--nx',Math.max(36,Math.min(W-36,x))+'px');
@@ -5694,7 +5695,13 @@ ktApplyTheme();
   /* bilah navigasi menyingkir saat keyboard terbuka (tidak menutupi isian) */
   var TXT='input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=button]),textarea';
   document.addEventListener('focusin',function(e){ if(e.target.matches&&e.target.matches(TXT)) document.documentElement.classList.add('kb'); });
-  document.addEventListener('focusout',function(){ setTimeout(function(){ var a=document.activeElement; if(!(a&&a.matches&&a.matches(TXT))) document.documentElement.classList.remove('kb'); },150); });
+  document.addEventListener('focusout',function(){ setTimeout(kbSync,150); });
+  /* Perbaikan: bila kolom isian yang sedang fokus disembunyikan/dihapus (mis. layar login hilang saat masuk otomatis),
+     browser sering TIDAK mengirim 'focusout', sehingga kelas 'kb' tersangkut dan navigasi bawah tetap tersembunyi. */
+  function typing(){ var a=document.activeElement; return !!(a&&a.matches&&a.matches(TXT)&&a.getClientRects().length>0); }
+  function kbSync(){ var h=document.documentElement; if(h.classList.contains('kb') && !typing()) h.classList.remove('kb'); }
+  window.kbSync=kbSync; setInterval(kbSync,1000);
+  document.addEventListener('visibilitychange',kbSync); window.addEventListener('pageshow',kbSync);
 
 })();
 </script>
