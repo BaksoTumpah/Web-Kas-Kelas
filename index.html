@@ -3160,8 +3160,8 @@ function rateColorMap(m){ var o={}; rateGroups(m).forEach(function(g){ g.days.fo
 function rateRgb(g,a){ var c=RATE_PAL[g.idx]; return 'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')'; }
 function rateLegendHTML(m){
   var G=rateGroups(m); if(!G.length) return '';
-  return G.map(function(g){ var ds=g.days, lbl=ds.length>3?ds[0]+'–'+ds[ds.length-1]:ds.join(',');
-    return '<span style="display:inline-block;margin:2px 4px 2px 0;padding:2px 9px;border-radius:10px;font-size:11.5px;font-weight:700;background:'+rateRgb(g,.22)+';border:1px solid '+rateRgb(g,.9)+';">'+fmtRp(g.rate)+' · tgl '+lbl+'</span>'; }).join('');
+  return G.map(function(g){ var ds=g.days, lbl=ds.length>3?ds[0]+'–'+ds[ds.length-1]:ds.join(','), nt=(m.rateNotes&&m.rateNotes[g.rate])||'';
+    return '<span style="display:inline-block;margin:2px 4px 2px 0;padding:2px 9px;border-radius:10px;font-size:11.5px;font-weight:700;background:'+rateRgb(g,.22)+';border:1px solid '+rateRgb(g,.9)+';">'+fmtRp(g.rate)+' · tgl '+lbl+(nt?' · '+esc(nt):'')+'</span>'; }).join('');
 }
 function emptyKas(){ return {appTitle:'Kas Kelas', students:[], months:{}, expenses:{}, manualIncome:{}}; }
 function emptyWeb(){ return {profiles:{}, announcements:[], personalAnnouncements:[], contacts:[], schedule:{}, scheduleDel:{}, tugas:[], tugasDel:{}, reports:[], tunggakanOverrides:{}, manualTunggakan:{}, visitors:{}, ratings:{}, loginLogs:[]}; }
