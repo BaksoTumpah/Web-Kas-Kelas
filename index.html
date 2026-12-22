@@ -4641,18 +4641,18 @@ async function migrateFotoDrive(){
   if(!isAdmin() || session.dev) return;
   if(!window.confirm('Pindahkan semua foto lama (galeri, foto profil, sampul album) ke Google Drive kelas? Foto di Firestore diganti tautan Drive. Proses beberapa menit, jangan tutup halaman.')) return;
   await (async function(){
-    let tot=0, left=0;
+    let tot=0, left=0, fail=[], NM={albums:'sampul album',gallery:'galeri',photos:'foto profil'};
     for(const col of ['albums','gallery','photos']){
       let next='';
       for(let n=0;n<400;n++){
-        alertBox('Memindahkan foto ('+col+')… '+tot+' selesai');
+        alertBox('Memindahkan foto ('+NM[col]+')… '+tot+' selesai');
         let r; try{ r=await relayCall({gu:{t:session.token,act:'mig',adm:1,col:col,next:next}}); }catch(e){ r={ok:false,error:e.message}; }
-        if(!r.ok){ alertBox('Berhenti: '+(r.error||'gagal')+' ('+tot+' foto sudah dipindah, bisa dilanjutkan lagi).'); return; }
+        if(!r.ok){ fail.push(NM[col]+': '+(r.error||'gagal')); break; }   // koleksi ini gagal; lanjut ke koleksi berikutnya
         tot+=r.moved||0; left+=r.left||0; next=r.next||''; if(!next) break;
       }
     }
     try{ avClear(); }catch(e){}
-    alertBox('Selesai: '+tot+' foto dipindah ke Drive.'+(left?' '+left+' foto gagal dipindah, coba lagi nanti.':''));
+    alertBox((fail.length?'Selesai sebagian: ':'Selesai: ')+tot+' foto dipindah ke Drive.'+(left?' '+left+' foto gagal dipindah, coba lagi nanti.':'')+(fail.length?' Gagal: '+fail.join('; ')+'.':''));
   })();
 }
 
@@ -4666,6 +4666,12 @@ function jamRange(jam){ let m=/(\d{1,2})[:.](\d{2})\s*[-–—]\s*(\d{1,2})[:.](
 function brFor(h){ return ((SCFG&&SCFG.br)||[]).filter(b=>!(b.d&&b.d.length)||b.d.indexOf(h)>=0).map(b=>({s:hmMin(b.s),e:hmMin(b.e),n:b.n||'Istirahat'})).filter(b=>b.s>=0&&b.e>b.s).sort((a,b)=>a.s-b.s); }
 function jamSegs(h,jam){ let r=jamRange(jam); if(!r||r[1]<=r[0]) return []; let cur=r[0], out=[]; brFor(h).forEach(b=>{ if(b.e<=cur||b.s>=r[1]) return; if(b.s>cur) out.push([cur,b.s]); cur=Math.max(cur,b.e); }); if(cur<r[1]) out.push([cur,r[1]]); return out; }
 function jpNum(x){ x=Math.round(x*100)/100; return String(x).replace('.',','); }
+function jpKetSeg(h,j,segs,i){   // satu potongan pelajaran yang terbelah istirahat: menit + JP bagiannya (JP terdaftar dibagi menurut menit)
+  let L=jpLen(h), tot=segs.reduce((a,x)=>a+x[1]-x[0],0), m=segs[i][1]-segs[i][0], jp=Number(j.jp)>0?Number(j.jp):0, x=jp&&tot?jp*m/tot:m/L;
+  let s=m+' menit · '+(Math.abs(x-Math.round(x))<0.05?'':'≈')+jpNum(x)+' JP';
+  if(i===0) s+=' · total '+tot+' menit'+(jp?' · '+jp+' JP':'');
+  return s;
+}
 function jpKet(h,j){   // keterangan "120 menit · 3 JP (1 + 2 JP, istirahat 12:00–12:30)"; menit = waktu belajar tanpa istirahat
   let L=jpLen(h), segs=jamSegs(h,j.jam), mnt=segs.reduce((a,x)=>a+x[1]-x[0],0), jp=Number(j.jp)>0?Number(j.jp):0, t=[];
   if(!mnt&&jp) mnt=jp*L;
@@ -4717,14 +4723,15 @@ function renderJadwal(){
   let html='';
   HARI.concat((webState.schedule.Minggu||[]).length?['Minggu']:[]).forEach(h=>{
     let list=(webState.schedule[h]||[]).slice().sort((a,b)=>String(a.jam).localeCompare(String(b.jam)));
-    let rows=list.map(j=>({t:(jamRange(j.jam)||[9999])[0],j:j}));
-    if(list.length) brFor(h).forEach(b=>{ if(!list.some(j=>{ let r=jamRange(j.jam); return r&&b.s>r[0]&&b.e<r[1]; })) rows.push({t:b.s,b:b}); });   // istirahat di tengah pelajaran cukup ditulis di keterangan pelajaran itu
+    let rows=[];
+    list.forEach(j=>{ let segs=jamSegs(h,j.jam); if(segs.length>1) segs.forEach((sg,i)=>rows.push({t:sg[0],j:j,sg:sg,i:i,segs:segs})); else rows.push({t:(jamRange(j.jam)||[9999])[0],j:j}); });   // pelajaran yang terpotong istirahat dipecah jadi dua baris
+    if(list.length) brFor(h).forEach(b=>rows.push({t:b.s,b:b}));
     rows.sort((a,b)=>a.t-b.t);
     html += `<div class="card jcard"><b>${h}</b>`;
     html += list.length ? rows.map(r=>{
       if(r.b) return `<div class="jrow jbreak"><span class="jjam">${minHm(r.b.s)}–${minHm(r.b.e)}</span><div class="jmp">☕ ${esc(r.b.n)}</div></div>`;
-      let j=r.j, k=jpKet(h,j);
-      return `<div class="jrow"><span class="jjam">${esc(j.jam)}</span><div class="jmp"><b>${esc(j.mapel)}</b>${j.ruang?` <span class="small">· ${esc(j.ruang)}</span>`:''}${k?`<div class="small">${esc(k)}</div>`:''}</div></div>`;
+      let j=r.j, k=r.sg?jpKetSeg(h,j,r.segs,r.i):jpKet(h,j), jam=r.sg?minHm(r.sg[0])+'–'+minHm(r.sg[1]):j.jam;
+      return `<div class="jrow"><span class="jjam">${esc(jam)}</span><div class="jmp"><b>${esc(j.mapel)}</b>${j.ruang?` <span class="small">· ${esc(j.ruang)}</span>`:''}${k?`<div class="small">${esc(k)}</div>`:''}</div></div>`;
     }).join('') : '<div class="small">Tidak ada jadwal.</div>';
     html += `</div>`;
   });

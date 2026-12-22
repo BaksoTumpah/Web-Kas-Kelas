@@ -280,6 +280,7 @@ service cloud.firestore {
       match /photos/{absen} {
         allow read, write: if isDev();
         allow get: if canRead(roomId);
+        allow list: if notBlocked() && isWorker();   // hanya Worker (pemindahan foto lama ke Drive); anggota tetap hanya get satu per satu
         allow create, update, delete: if notBlocked() && isWorker();   // ditulis Worker (bukti sesi siswa / NIP wali / token admin)
       }
 
