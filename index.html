@@ -1287,6 +1287,11 @@ button,.iconbtn,.btn,.mitem,.datarow,.swatch,.stat,.circle,.seg div,.gate-link,s
   <div class="mrow"><button class="btn" onclick="closeModal('notif')">Tutup</button></div>
 </div></div>
 
+<div class="modal-bg" id="modal-bdaylist"><div class="modal">
+  <h2 class="h">Ulang Tahun Teman 🎂</h2>
+  <div id="bdayListBody"></div>
+  <div class="mrow"><button class="btn" style="width:100%;" onclick="closeModal('bdaylist')">Tutup</button></div>
+</div></div>
 <div class="modal-bg" id="modal-bdaypopup"><div class="modal bday-card">
   <div class="bday-big">🎂🎉</div>
   <h2 class="h" id="bdayPopTitle" style="text-align:center;">Selamat Ulang Tahun!</h2>
@@ -4264,11 +4269,47 @@ var bdayToday=[], bdayOwn=false;
 function bdLocalDay(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function bdayNames(){ return bdayToday.map(function(a){ var st=(kasState.students||[])[parseInt(a)-1]; return st?(st.short||st.long):''; }).filter(Boolean); }
 function bdayOwnMsg(){ var st=(session&&!isWali())?currentStudent():{}; return 'Selamat ulang tahun, '+esc(st.short||'')+'! Semoga sehat, bahagia, dan sukses selalu. Jangan lupa bayar kas ya!'; }
+var BD_MN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+/* sumber tanggal lahir: developer = data siswa; lainnya = daftar dari server (yang menyembunyikan tanggal lahirnya tidak ikut) */
+function bdSource(){
+  var o={}; if(!session) return o;
+  if(session.dev){ (kasState.students||[]).forEach(function(st,i){ if(st.birthDate) o[String(i+1)]={bd:st.birthDate,by:st.birthYear||0}; }); return o; }
+  Object.keys(pbMap||{}).forEach(function(a){ if(pbMap[a]&&pbMap[a].bd) o[a]=pbMap[a]; });
+  return o;
+}
+function bdUpcoming(){
+  var now=new Date(), mid=new Date(now.getFullYear(),now.getMonth(),now.getDate()), src=bdSource(), L=[];
+  Object.keys(src).forEach(function(a){
+    var b=bdParts(src[a].bd), st=(kasState.students||[])[parseInt(a)-1]; if(!b||!st) return;
+    var t=bdDate(mid.getFullYear(),b); if(t<mid) t=bdDate(mid.getFullYear()+1,b);
+    var by=parseInt(src[a].by)||0, age=(by>=1990)?(t.getFullYear()-by):0;
+    L.push({a:a,name:st.short||st.long||('No. '+a),d:t.getDate(),m:t.getMonth(),left:Math.round((t-mid)/864e5),age:age,me:!!session&&!isWali()&&String(a)===String(session.absen)});
+  });
+  L.sort(function(x,y){ return x.left-y.left||parseInt(x.a)-parseInt(y.a); });
+  return L;
+}
+function bdLeftTxt(n){ return n===0?'Hari ini 🎉':n===1?'Besok':n+' hari lagi'; }
+function bdRowHtml(x,c){
+  var pad=c?'4px 0':'', fs=c?'font-size:13px;':'';
+  return '<div class="listrow" style="cursor:pointer;'+(c?'padding:'+pad+';min-height:0;':'')+fs+'" onclick="closeModal(\'bdaylist\');openProfile(\''+x.a+'\')"><span><b>'+esc(x.name)+(x.me?' (kamu)':'')+'</b> <span class="small">· '+x.d+' '+BD_MN[x.m].slice(0,3)+(x.age?' · ke-'+x.age:'')+'</span></span><span class="small" style="text-align:right;white-space:nowrap;'+(x.left<=1?'color:#be185d;font-weight:700;':'')+'">'+bdLeftTxt(x.left)+'</span></div>';
+}
+function bdayUpcomingHtml(){
+  var L=bdUpcoming().filter(function(x){ return x.left>0; }); if(!L.length) return '';
+  var top=L.slice(0,2);
+  return '<div class="card" style="padding:8px 12px;margin-top:6px;"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><b style="font-size:13.5px;">Ulang tahun mendatang 🎂</b><a style="font-size:12px;font-weight:700;color:var(--accent,#be185d);cursor:pointer;white-space:nowrap;" onclick="bdayListOpen()">Lihat semua ('+L.length+')</a></div><div style="margin-top:2px;">'+top.map(function(x){ return bdRowHtml(x,true); }).join('')+'</div></div>';
+}
+function bdayListOpen(){
+  var L=bdUpcoming(), h='', last=-1;
+  if(!L.length) h='<p class="small">Belum ada tanggal lahir yang bisa ditampilkan.</p>';
+  L.forEach(function(x){ if(x.m!==last){ last=x.m; h+='<div class="small" style="margin:10px 0 2px;font-weight:700;">'+BD_MN[x.m].toUpperCase()+'</div>'; } h+=bdRowHtml(x); });
+  document.getElementById('bdayListBody').innerHTML=h; openModal('bdaylist');
+}
 function bdayAnnHtml(){
   var h='';
   if(bdayOwn) h+='<div class="card bday-card"><b>Selamat ulang tahun! 🎂</b><div style="margin-top:4px;">'+bdayOwnMsg()+'</div></div>';
-  var n=bdayNames();
-  if(n.length){ var t=n.length>1?n.slice(0,-1).join(', ')+' dan '+n[n.length-1]:n[0]; h+='<div class="card"><b>Ulang tahun hari ini</b><div class="small" style="margin-top:4px;">'+esc(t)+' berulang tahun hari ini. Ucapkan selamat ya!</div></div>'; }
+  var tl=bdUpcoming().filter(function(x){ return x.left===0&&!x.me; }).map(function(x){ return esc(x.name)+(x.age?' (ke-'+x.age+')':''); });
+  var n=tl.length?tl:bdayNames().map(esc);
+  if(n.length){ var t=n.length>1?n.slice(0,-1).join(', ')+' dan '+n[n.length-1]:n[0]; h+='<div class="card bday-card"><b>Ulang tahun hari ini 🎂</b><div class="small" style="margin-top:4px;">'+t+' berulang tahun hari ini. Ucapkan selamat ya!</div></div>'; }
   return h;
 }
 function bdayPopup(tries){
@@ -4343,6 +4384,7 @@ function renderAnnounce(){
   html += mine.map(a=>`<div class="card" style="border-color:var(--amber);"><span class="small" style="color:var(--amber);">KHUSUS UNTUKMU</span><br><b>${esc(a.title)}</b><div class="small" style="margin:4px 0;">${esc(a.date)}</div><div>${esc(a.body)}</div></div>`).join('');
   let list=[...(webState.announcements||[])].sort((a,b)=>b.date.localeCompare(a.date));
   html += list.length ? list.map(a=>`<div class="card"><b>${esc(a.title)}</b><div class="small" style="margin:4px 0;">${esc(a.date)}</div><div>${esc(a.body)}</div></div>`).join('') : (mine.length ? '' : emptyHTML('box','Belum ada pengumuman','Pengumuman dari admin akan tampil di sini.'));
+  html += bdayUpcomingHtml();   // paling bawah, tepat di atas kartu rating
   document.getElementById('announceList').innerHTML = html;
 }
 function showAnnouncePopup(only){
